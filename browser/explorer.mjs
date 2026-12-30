@@ -87,6 +87,8 @@ async function desktop() {
       await wait("class", grade);
       await wait("type", type);
       await wait("affects", "Providers");
+      assert(await page.locator("[data-framework]").evaluateAll((blocks, type) =>
+        blocks.every(el => el.hidden === (type !== el.dataset.framework)), type));
       const rows = await page
         .locator(articles + ":visible")
         .evaluateAll((els) =>

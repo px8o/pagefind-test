@@ -313,8 +313,8 @@ export function setDetails({ info }: ExplorerRule): string {
   parts.push(workflows(info.flows));
   for (const type of ["20x", "rev5"] as const) {
     const entry = info[type]?.effective;
-    if (entry) parts.push(effective(type === "rev5" ? "Rev5" : type, entry));
-    parts.push(workflows(info[type]?.flows));
+    const body = (entry ? effective(type === "rev5" ? "Rev5" : type, entry) : "") + workflows(info[type]?.flows);
+    if (body) parts.push(`<div data-framework="${type}">${body}</div>`);
   }
   parts.push(
     `<p>${link(`Official ${info.name} reference`, `${official}reference/${encodeURIComponent(info.web_name)}/`)}</p>`,

@@ -171,6 +171,8 @@
           if (span.textContent !== text) span.textContent = text;
         }
       }
+      for (const block of all("[data-framework]"))
+        block.hidden = params.has("type") && !params.getAll("type").includes(block.dataset.framework);
       for (const article of rules)
         article.hidden = !article.querySelector("[data-variant]:not([hidden])");
       for (const el of [...subsets, ...sets]) el.hidden = !el.querySelector("[data-rule]:not([hidden])");

@@ -690,7 +690,16 @@ strong.force {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.note-body .md-typeset__scrollwrap,
+.note-body .md-typeset__table {
+  display: block;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
 .note-body table {
+  width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 14px;
 }
@@ -698,6 +707,9 @@ strong.force {
   padding: 6px;
   border: 1px solid var(--stroke);
   text-align: left;
+}
+.note-body th:first-child {
+  width: 26%;
 }
 .note-body caption {
   font-weight: bold;
