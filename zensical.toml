@@ -1,0 +1,36 @@
+[project]
+site_name = "FedRAMP 2026 · Unofficial preview"
+site_description = "Explore the FedRAMP Consolidated Rules by certification profile, affected party, force and ruleset."
+site_url = "https://px8.org/pagefind-test/"
+docs_dir = "src"
+site_dir = "html"
+nav = [{ "Rules Explorer" = "explorer/index.md" }, { "About" = "about.md" }]
+extra_css = ["explorer.css"]
+extra_javascript = ["explorer.js"]
+
+[project.theme]
+custom_dir = "overrides"
+font = false
+language = "en"
+favicon = "book.svg"
+features = ["navigation.instant", "navigation.top"]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to light mode"
+
+[project.plugins.search]
+enabled = false
+
+[project.markdown_extensions]
+attr_list = {}
+admonition = {}
+tables = {}

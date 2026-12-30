@@ -1,0 +1,8 @@
+/.review/
+/.venv/
+/.cache/
+/node_modules/
+/src/
+/html/
+/output/
+.DS_Store
