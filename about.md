@@ -22,7 +22,7 @@ A rule may have different text or force across profiles. **MAY** is an applicabl
 
 ## Source and scope
 
-Only FedRAMP process rules (FRR) are indexed. Search runs on this device with Pagefind. The site is static and requires no account. Read the [project notes](https://github.com/px8o/pagefind-test) for details and limitations.
+Only FedRAMP process rules (FRR) are indexed. Search runs on this device with Pagefind. The site is static and requires no account. Read the <a href="../documentation/">project documentation</a> for screenshots, implementation details, test results and limitations.
 
 - [Latest rules and source downloads](https://www.fedramp.gov/2026/sources/rules/)
 - [FedRAMP definitions](https://www.fedramp.gov/2026/definitions/)

@@ -1,6 +1,6 @@
 # Rules Explorer
 
-[Open the standalone preview](https://px8.org/pagefind-test/explorer/) · [Compare one rule](https://px8.org/pagefind-test/explorer/?q=CDS-CSO-UTC) · [Read the evaluation](EVALUATION.md)
+[Open the standalone preview](https://px8.org/pagefind-test/explorer/) · [Documentation and screenshots](https://px8.org/pagefind-test/documentation/) · [Compare one rule](https://px8.org/pagefind-test/explorer/?q=CDS-CSO-UTC) · [Read the evaluation](EVALUATION.md)
 
 This is an unofficial prototype for browsing the FedRAMP 2026 process rules (FRR). It uses Zensical to publish a complete static rulebook and Pagefind to search the resolved variations in your browser. Confirm current requirements on the [official site](https://www.fedramp.gov/2026/).
 
@@ -59,7 +59,7 @@ To add a facet derived from effective content, update `facets()` in `scripts/rec
 ## Hosting and troubleshooting
 
 - Serve the directory over HTTP. Module imports, workers and index retrieval can fail on `file:` URLs. Check `pagefind/pagefind-entry.json`, the referenced metadata, the worker and language WASM files. A missing index leaves the rulebook readable. If a release appears inconsistent, rebuild cleanly, publish all files together and refresh stale CDN caches.
-- `site_url` in `zensical.toml` sets canonical and sitemap URLs. Theme links, scripts, fonts and the index resolve relative to the current mount. For a new host set the canonical base, keep the explorer under `explorer/` and test instant navigation there. Publishing uses a project Pages artifact and the normal build gate on `main`.
+- `site_url` in `zensical.toml` sets canonical and sitemap URLs. Theme links, scripts, fonts and the index resolve relative to the current mount. For a new host set the canonical base, keep the explorer under `explorer/` and test instant navigation there. The hosted verification workflow on `main` prepares an artifact. Publishing is a separate release step. Publish the complete reviewed contents of `html/` with an empty `.nojekyll` file at the root of `gh-pages`. Verify the Pages deployment and live explorer, index and documentation before announcing a release.
 - The runtime uses local fonts, icons, scripts and Pagefind assets. No analytics or third-party service is required. Search terms and URL values become text or checked states. They never become HTML. Shared query strings can appear in history, web logs and referrers. Avoid submitting sensitive information.
 - A restrictive CSP must permit self-hosted scripts, fetches and workers, and WebAssembly compilation where required. Check the browser console for blocked worker creation and `wasm-unsafe-eval`. Inspect Zensical's generated inline bootstrap scripts and styles and use matching hashes or an approved externalized build. Test a proposed policy in report-only mode, including navigation and fallbacks. This prototype makes no changes to existing security headers.
 - Search matches titles, identifiers, statements and supporting text. Partial IDs use a punctuation-free token. Exact known codes use Pagefind filters to avoid incidental cross-references. Ordinary words can match prefixes or stems. Try a quoted phrase when results seem broad. Rules stay in canonical order. Open supporting information if the matching words are absent from the statement.

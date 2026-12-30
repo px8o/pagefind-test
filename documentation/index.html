@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Documentation · Rules Explorer</title>
+  <meta name="description" content="Try the standalone Rules Explorer, inspect the screenshots and see how Pagefind handles profile-specific FedRAMP rules.">
+  <link rel="icon" href="../book.svg">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body id="top">
+  <header>
+    <nav aria-label="Site">
+      <a href="../explorer/"><img src="../book.svg" alt="" width="32" height="32">Rules Explorer</a>
+      <span>Unofficial preview</span>
+      <a href="../about/">About</a>
+    </nav>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="label">FedRAMP 2026 &nbsp; / &nbsp; CR26.v33</div>
+      <h1>Documentation</h1>
+      <p class="lede">How can one rule permit something for one provider and require it for another? Try a real example, then see how the explorer keeps those answers separate.</p>
+      <p><a href="../explorer/">Open the Rules Explorer</a> &nbsp;·&nbsp; <a href="#screens">View screenshots</a></p>
+    </div>
+    <nav class="contents" aria-label="Documentation">
+      <strong>On this page</strong>
+      <a href="#review">Try the explorer</a>
+      <a href="#screens">Screenshots</a>
+      <a href="#architecture">From JSON to a rulebook</a>
+      <a href="#index">How Pagefind searches</a>
+      <a href="#evidence">Coverage and tests</a>
+      <a href="#performance">Speed and accessibility</a>
+      <a href="#evaluation">Is Pagefind a good fit?</a>
+      <a href="#proposal">Standalone roadmap</a>
+      <a href="#maintenance">Build and change filters</a>
+      <a href="#support">Hosting and troubleshooting</a>
+    </nav>
+    <article>
+      <section id="review">
+        <h2>Try the explorer</h2>
+        <p>This independent prototype covers 243 FedRAMP process rules (FRR) from December 3, 2026. Check the <a href="https://www.fedramp.gov/2026/">official FedRAMP site</a> before making a certification decision.</p>
+        <ol>
+          <li><a href="../explorer/?q=CDS-CSO-UTC">Compare the trust center rule</a>. Both statements share one rule ID. The word in bold tells you the force of each statement.</li>
+          <li><a href="../explorer/?q=CDS-CSO-UTC&amp;type=20x&amp;class=A&amp;affects=Providers">Choose 20x Class A</a>. Providers <strong>MAY</strong> use a trust center. A permission still counts as an applicable rule.</li>
+          <li><a href="../explorer/?q=CDS-CSO-UTC&amp;type=20x&amp;class=B&amp;affects=Providers">Switch to Class B</a>. The force changes to <strong>MUST</strong>. <a href="../explorer/?q=CDS-CSO-UTC&amp;type=20x&amp;class=A&amp;affects=Providers&amp;force=MUST">Combine Class A with MUST</a> and the rule disappears, even though another class requires it.</li>
+        </ol>
+        <h3>Find your own example</h3>
+        <p>On a phone, open <strong>Filters</strong> and choose a <strong>Provider profile</strong> to set type, class and affected party together. Tap <strong>View rules</strong> to return to the results. Choosing type and class alone also includes other parties. The path filter shows declared coverage. It cannot establish an applicant’s eligibility.</p>
+        <p>Use a full ID, a prefix such as <code>CDS-CSO</code>, ordinary words or a phrase in quotes. Select multiple options in the same group to match any of them. Each additional group narrows the results. Open the outline to jump between rulesets. Expand supporting information to see context or dates.</p>
+        <p>Remove a selection by tapping its label above the results. Use <strong>Clear all</strong> to reset the view. <strong>Copy link</strong> shares the search and filters. The rule ID links to a single rule. Expand the details you want before printing the filtered view.</p>
+        <a class="back" href="#top">Back to contents ↑</a>
+      </section>
+      <section id="screens">
+        <h2>Screenshots</h2>
+        <p>These captures show the original prototype before the Docs link was added. Tap any image to inspect it at full size.</p>
+        <div class="phones">
+          <figure>
+            <a href="screens/mobile.png"><img src="screens/mobile.png" width="390" height="940" loading="lazy" alt="Phone showing one Class A provider result for Use Trust Centers, with force MAY"></a>
+            <figcaption>Class A on a phone</figcaption>
+          </figure>
+          <figure>
+            <a href="screens/mobile-filters.png"><img src="screens/mobile-filters.png" width="390" height="940" loading="lazy" alt="Open filters with 20x, Class A and Providers selected, showing 71 rules"></a>
+            <figcaption>Choosing a provider profile</figcaption>
+          </figure>
+          <figure>
+            <a href="screens/dark.png"><img src="screens/dark.png" width="390" height="940" loading="lazy" alt="The full rulebook in dark mode, beginning with Addressing FedRAMP Communication"></a>
+            <figcaption>Browsing in dark mode</figcaption>
+          </figure>
+        </div>
+        <figure>
+          <a href="screens/desktop.png"><img src="screens/desktop.png" width="1440" height="980" loading="lazy" alt="Desktop rulebook with filters on the left, rules in the middle and a section outline on the right"></a>
+          <figcaption>Desktop layout with the collection open</figcaption>
+        </figure>
+        <figure>
+          <a href="screens/comparison.png"><img src="screens/comparison.png" width="1350" height="960" loading="lazy" alt="The trust center rule with MAY for 20x A and MUST for 20x B and C and Rev5 B through D"></a>
+          <figcaption>Two effective statements under one ID. The result count stays at one.</figcaption>
+        </figure>
+        <a class="back" href="#top">Back to contents ↑</a>
+      </section>
+      <section id="architecture">
+        <h2>From JSON to a rulebook</h2>
+        <p>The <a href="https://github.com/FedRAMP/2026/tree/f3a6f958059d583ff6816d2eb39bce2fcbcb7daa">2026 reference site</a> builds source exports, copies narrative content, maps provider profiles to Markdown, renders Handlebars templates and runs Zensical. Its navigation also controls inclusion in global search. This standalone project needs only the rule data, its schema and the code that resolves the rules.</p>
+        <p>The project pins <a href="https://github.com/FedRAMP/rules/tree/43e916b3ad2c2a82b1bc682df894ec10de25f195">the matching rules revision</a>. The consolidated JSON, schema and exporter dependencies are unchanged. The SHA-256 digest of the JSON is <code>f3f4efc9a25ce2610e6a5469c43b7ee77afb8029601272f01a688b89f83e8de4</code>.</p>
+        <ol>
+          <li><strong>Validate the source.</strong> <code>scripts/profiles.ts</code> checks the schema, reads the supported type and class pairs from <code>info.meta.profiles</code> and calls the pinned exporter for each. Export errors stop the build.</li>
+          <li><strong>Resolve the content.</strong> <code>explorer-data.ts</code> walks the rulesets, subsets and rules in source order. It uses the exported provider entries and the upstream subset, applicability and class resolution functions for other parties.</li>
+          <li><strong>Group identical variations.</strong> Explicit flags can include or exclude a class. Omitted fields inherit their common value. Specified objects and lists replace the whole field. Profiles share one variation only when their complete effective entries agree, including dates, notes and other nested fields. Independent audiences stay visible with no class filter.</li>
+          <li><strong>Publish the rulebook.</strong> <code>render.ts</code> and <code>details.ts</code> write escaped HTML inside Markdown. Each rule gets a stable anchor. Its variations carry their keys, applicable profiles, statements and forces. Required lists and warnings stay visible. Readers can expand dates, changes, notifications, artifacts, control references, schemas, workflows and links.</li>
+          <li><strong>Index the same variations.</strong> Bun builds the Pagefind files in the same pass. Zensical packages the static rulebook, About page, documentation, fonts and index. The project root opens the explorer. The documentation loads separately, so its screenshots add no requests to the rulebook.</li>
+        </ol>
+        <p>The original requirement template depends on site-specific link maps, Markdown targets, tabs and OSCAL data. Small typed renderers preserve the reading conventions and avoid importing those dependencies. The tradeoff is that newly introduced source fields need explicit presentation tests. The theme override keeps Zensical’s palette, instant navigation and return-to-top control. Global search is disabled here. <a href="../about/">About</a> links to the official definitions, indicators and Rev5 resources.</p>
+        <a class="back" href="#top">Back to contents ↑</a>
+      </section>
+      <section id="index">
+        <h2>How Pagefind searches</h2>
+        <p><a href="https://pagefind.app/docs/node-api/">Pagefind’s Node API</a> runs under Bun. The build calls <code>createIndex()</code>, then <code>addCustomRecord()</code> once per resolved variation and <code>getFiles()</code> to emit the self-hosted index. A page crawl would treat the entire rulebook as a single result. The Python API would require an additional handoff from TypeScript.</p>
+        <h3>What goes into one record?</h3>
+        <ul>
+          <li>Plain text includes the ID, a punctuation-free alias, ruleset and subset codes and names, the subset description, effective text, supporting fields, paths, types and change information.</li>
+          <li>String metadata identifies the rule, variation, release, update date, force and headings. A numeric order field preserves the original sequence.</li>
+          <li>Filter arrays hold type, class, valid profile pairs, party, path, force, ruleset, subset, status, tag and available details. Exact IDs and variation keys are also filters.</li>
+          <li>A distinct <code>?variant=</code> value keeps index records separate while the hash targets the shared rule. Opening a record gives the whole rule in context. Share a filtered URL to specify the audience.</li>
+        </ul>
+        <p class="callout"><strong>Why the unique URL matters.</strong> Reusing the same URL for each variation collapsed 292 records into 243. Only 52 of the 71 expected 20x A provider rules survived that query. Separate URLs restored the complete set.</p>
+        <h3>How filtering stays accurate</h3>
+        <p>The <a href="https://pagefind.app/docs/api/">browser API</a> accepts a null search for browsing. It uses <code>any</code> inside each group and intersects groups. A paired filter preserves the selected type and class together. A variation covering both 20x and Rev5 D could otherwise match the unsupported combination 20x D. The client submits even unsupported pairs explicitly because an empty <code>any</code> array did not reliably mean zero results.</p>
+        <p>Pagefind returns matching variation keys through a dedicated filter. The client shows corresponding HTML and hides empty sections. It counts distinct rule IDs and queries once more per active filter group, leaving that group out to count alternatives. This avoids fetching every result fragment and keeps rule interpretation out of the browser.</p>
+        <p>Exact rule and section codes take priority over cross-references. Partial codes use the alias. Prefixes and stemming can broaden word searches. The results stay in source order, so ranking weights have little effect here.</p>
+        <h3>Bookmarks and navigation</h3>
+        <p><a href="../explorer/?type=20x&amp;class=B&amp;affects=Providers&amp;force=MUST&amp;force=SHOULD">Try a shared URL with two force values</a>. Repeated keys preserve multiple selections. Typing updates one history entry, and Back and Forward restore the view. Unknown options are discarded. If a direct rule anchor conflicts with filters, the rule takes priority and a notice explains the reset. On Zensical document changes the client detaches old listeners and binds to the new page.</p>
+        <a class="back" href="#top">Back to contents ↑</a>
+      </section>
+      <section id="evidence">
+        <h2>Coverage and tests</h2>
+        <p>The December release contains 17 rulesets, 54 distinct ruleset and subset combinations, 243 rule IDs and 292 effective variations. Twenty-two rules are independent of class. The checks derive expectations from the current release’s exports, so these totals can change.</p>
+        <table>
+          <caption>CR26.v33 rule counts by profile</caption>
+          <thead><tr><th scope="col">Profile</th><th scope="col">Providers</th><th scope="col">All parties</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">20x A</th><td>71</td><td>100</td></tr>
+            <tr><th scope="row">20x B</th><td>161</td><td>204</td></tr>
+            <tr><th scope="row">20x C</th><td>161</td><td>204</td></tr>
+            <tr><th scope="row">Rev5 B</th><td>166</td><td>210</td></tr>
+            <tr><th scope="row">Rev5 C</th><td>166</td><td>210</td></tr>
+            <tr><th scope="row">Rev5 D</th><td>166</td><td>210</td></tr>
+          </tbody>
+        </table>
+        <p>Resolution tests compare IDs and complete effective objects against all six provider exports. They cover inheritance, explicit exceptions, nested supporting information, timeframes, non-provider audiences and independent rules. Static checks compare HTML anchors and variation IDs with the source and verify Pagefind metadata and assets.</p>
+        <p>The Chromium suite exercised the real index. It compared displayed statements, force and membership across every supported provider pair and force. A second regression example, <a href="../explorer/?q=CDS-CSO-PSM">per-service certification materials</a>, excludes A, permits the action in B and C, and requires it for Rev5 D.</p>
+        <p>Checks also covered selecting and clearing filters, typing searches, sharing URLs, history, direct links, instant navigation, keyboard controls, phone layouts, theme changes and fallback when JavaScript or the index was unavailable. The standalone tests cover this explorer. The wider 2026 site is outside the build.</p>
+        <a class="back" href="#top">Back to contents ↑</a>
+      </section>
+      <section id="performance">
+        <h2>Speed and accessibility</h2>
+        <table>
+          <caption>Full collection in cold Chrome sessions</caption>
+          <thead><tr><th scope="col">Measurement</th><th scope="col">Desktop<br>1440 × 980</th><th scope="col">Phone view<br>390 × 844</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">First contentful paint</th><td>128 ms</td><td>112 ms</td></tr>
+            <tr><th scope="row">Filters ready</th><td>213 ms</td><td>204 ms</td></tr>
+            <tr><th scope="row">Input to next frame</th><td>117–139 ms</td><td>126–140 ms</td></tr>
+            <tr><th scope="row">JavaScript heap</th><td>8.3 MB</td><td>8.3 MB</td></tr>
+            <tr><th scope="row">Layout shift</th><td>0</td><td>0</td></tr>
+          </tbody>
+        </table>
+        <p>These prototype measurements were taken on December 30, 2026 before adding the Docs link. Both views used the same Apple Silicon computer and an unthrottled loopback connection. Actual phones and public network speeds can produce different results.</p>
+        <p>The rulebook was about 955 kB of HTML, or 86 kB with gzip. The complete Pagefind directory was about 962 kB including optional UI and fragments. Initial uncompressed transfer was 1.91 MB across 18 requests, including about 284 kB of decoded scripts. Chrome counted about 35,000 DOM nodes. The heap figure excludes browser layout, worker and other native memory.</p>
+        <p>Chrome paint and resource entries measured loading. A mutation observer watched <code>data-ready</code>. Input timing covers nine queries including clear, the 110 ms typing delay and the next frame after the search URL settled. The browser checks observed no requests for the consolidated JSON or individual result fragments.</p>
+        <h3>What still needs testing</h3>
+        <p>Width checks covered 320, 390, 1024 and 1440 CSS pixels. Axe reported no violations under its WCAG A and AA checks through 2.1 on the initial light desktop and dark phone views. The explorer uses native controls and readable HTML when the search layer fails. These observations cannot establish Section 508 conformance. Test with screen readers, physical phones, slow connections, high zoom and multiple browser and print engines.</p>
+        <a class="back" href="#top">Back to contents ↑</a>
+      </section>
+      <section id="evaluation">
+        <h2>Is Pagefind a good fit?</h2>
+        <p class="callout"><strong>Keep Pagefind for the next round of reader testing.</strong> The strongest reason is full-text search across statements and supporting details. Simple checkboxes alone would be easier to implement for a collection this size.</p>
+        <p><a href="https://pagefind.app/docs/">Pagefind 1.6.0</a> provides text normalization, stemming, phrase handling, sorting, filter intersections, a worker and a static WebAssembly index. The resolver still needs to interpret applicability before indexing. Pairing the profiles and indexing each complete variation made that separation workable.</p>
+        <p><a href="https://pagefind.app/docs/components/config/">Pagefind’s UI components</a> offer browsing, checkbox panes, dropdowns and custom templates. They count records. This design needs counts of distinct rules, grouped variations, an outline and a readable fallback. About 13 kB of unminified application JavaScript handles those tasks, native controls, history and additional filter queries. The accessibility checks apply to this interface.</p>
+        <p>The extra build work is validation, six profile exports for this release, normalization and an in-memory index pass. All happen within one build command. Keeping the upstream exporter limits the policy code to maintain. The rendering layer and paired filters still need review when fields or profiles change.</p>
+        <p>Observed response times were suitable for the trial. A small custom filter could remove the worker and WASM overhead, but would need a search strategy for punctuation, exact phrases, stems and supporting text. No comparative CPU benchmark was run. The largest scaling risks are the full HTML document, the number of variation keys and the extra queries per selected group.</p>
+        <a class="back" href="#top">Back to contents ↑</a>
+      </section>
+      <section id="proposal">
+        <h2>Standalone roadmap</h2>
+        <p>Keep this as a self-contained Zensical project. Its stable interface can be a versioned release directory containing the rulebook, Pagefind assets, fonts and documentation. The reference site could link to that release without rebuilding its narrative pages.</p>
+        <ol>
+          <li><strong>Review each source release.</strong> Pin the consolidated JSON, exporter, imports and schema together. Record the date, revision and digest. Validate the schema, compare each profile with its export and review a report of changed IDs, wording, parties, dates and links. Flag unfamiliar fields and keep the previous artifact for rollback.</li>
+          <li><strong>Keep resolution separate from presentation.</strong> Add fixtures for renamed rules, date exceptions and new profile pairs. If a second consumer appears, extract the normalized model into a versioned build package. Keep audience and eligibility semantics with the authoritative exporter. Share small rendering helpers only when their inputs are stable.</li>
+          <li><strong>Test decisions with readers.</strong> Ask providers, agencies and assessors to compare classes, locate optional rules and interpret change history and paths. Check focus, live announcements, mobile controls and high zoom with assistive technology. Collect example searches and expected matches before experimenting with highlighting or relevance ordering.</li>
+          <li><strong>Expand one collection at a time.</strong> Add a collection filter and namespaced keys such as <code>FRD/&lt;id&gt;</code>. Give definitions, indicators, Rev5 guidance, narrative pages and changes their own renderers and fixtures. Preserve permanent anchors. Put historical releases in separate indexes to prevent accidental mixing of dates.</li>
+          <li><strong>Measure before splitting the page.</strong> Benchmark the larger collection on slow devices with privacy-reviewed measurements. If rendering becomes slow, pre-render each ruleset separately and load only matching sections. Preserve no-script navigation. Recheck variation keys, facet queries, transfer, memory and latency at that scale.</li>
+          <li><strong>Prepare for release.</strong> Test the target subdirectory and security policy, compression, asset caching, rollback and no-script access. Swap complete releases together. Verify the deployed revision and public links. Keep the unofficial label until a separate review of authority, accessibility and branding.</li>
+        </ol>
+        <a class="back" href="#top">Back to contents ↑</a>
+      </section>
+      <section id="maintenance">
+        <h2>Build and change filters</h2>
+        <p>You can review this preview entirely in your browser. The following instructions are for developers working from the <a href="https://github.com/px8o/pagefind-test">source repository</a>. Use Bun 1.5.0 and Python 3.15.3 on macOS or Linux. The repository includes version pins, a lockfile and hashed Python requirements.</p>
+        <h3>Build and preview</h3>
+        <pre><code>python3 -m venv .venv
+        .venv/bin/python -m pip install --require-hashes -r requirements.txt
+        bun install --frozen-lockfile
+        bun run build
+        bun run preview</code></pre>
+        <p>Open <code>http://127.0.0.1:4178/pagefind-test/explorer/</code> in the development browser. Set <code>PORT</code> to change the port. The build recreates <code>src/</code> and <code>html/</code>. Keep authored files outside both. Only <code>html/</code> is deployable. The index is regenerated automatically.</p>
+        <p>For live edits, stop the preview and use <code>bun run dev</code>. Zensical normally serves on port 8000 at the same path. Changes to rules, scripts, documentation and About regenerate the inputs. Restart after changing imported generator code so Bun reloads its modules.</p>
+        <h3>Verify a release</h3>
+        <pre><code>bun run check
+        bun run preview</code></pre>
+        <p>The check includes TypeScript, resolution and renderer tests, a strict Zensical build and assertions on generated files. With the preview up, use Node 24 and Bun in a second terminal. Run one of the following commands for installed Chrome or matching Playwright Chromium.</p>
+        <pre><code>CHROME_PATH="$(command -v google-chrome)" bun run browser
+        # With Playwright Chromium
+        bun run browser</code></pre>
+        <p>To check a different mount, pass its project base URL including the trailing slash to <code>bun run browser</code>. Use the corresponding source revision because the suite reads its expected results from that release.</p>
+        <h3>Add or change a filter</h3>
+        <ol>
+          <li>Derive values from the resolved variation in <code>facets()</code> in <code>scripts/records.ts</code>. Supply stable, nonempty strings in an array and use an empty array for an absent value.</li>
+          <li>Add the label to <code>headings</code> in <code>scripts/render.ts</code>. The renderer and Pagefind record use the same function. The browser discovers options, URL keys and counts from that shared data.</li>
+          <li>If a value depends on another selection, store valid pairs or split the record further. Test inherited and replaced content, distinct rule counts and combinations that must return zero results.</li>
+        </ol>
+        <a class="back" href="#top">Back to contents ↑</a>
+      </section>
+      <section id="support">
+        <h2>Hosting and troubleshooting</h2>
+        <h3>Publishing</h3>
+        <p>The verification workflow prepares a static artifact from <code>main</code>. A separate Pages release publishes the reviewed files at the root of <code>gh-pages</code> with <code>.nojekyll</code>. Set <code>site_url</code> in <code>zensical.toml</code> for the canonical base. Keep the <code>explorer/</code> route, relative assets and adjacent Pagefind directory together. Verify the deployment job, revision and live subdirectory after publishing.</p>
+        <h3>Search never becomes available</h3>
+        <p>Use HTTP or HTTPS. Opening files directly can block modules and workers. Check <code>pagefind/pagefind-entry.json</code>, the metadata file named in it, the worker and the language WASM response. A missing index still leaves the full rulebook readable. If results look stale, rebuild cleanly, publish all files together and check cached index shards.</p>
+        <h3>Results look unexpected</h3>
+        <p>Check the release, selected parties and type/class pair. Clear one selection at a time. A quoted phrase narrows a broad match. If a term is missing from the statement, open supporting information. Compare the effective variation with the corresponding export before changing resolution code.</p>
+        <h3>Security and privacy</h3>
+        <p>Scripts, fonts, icons and index assets are self-hosted. The site has no account, analytics or search backend. Generated rule text is escaped. Query values update text or checked states. The palette can use local storage. Shared searches can appear in history, server logs and referrers. Keep sensitive information out of searches and links.</p>
+        <p>A restrictive Content Security Policy must account for same-origin scripts, requests, workers and WebAssembly compilation. Inspect console reports for blocked workers or <code>wasm-unsafe-eval</code>. Review the actual inline Zensical bootstrap scripts and styles for matching hashes or approved externalization. Test in report-only mode with navigation and fallback cases. This preview leaves existing security headers unchanged.</p>
+        <p>Further reading includes <a href="https://pagefind.app/docs/js-api-filtering/">Pagefind filtering</a>, <a href="https://pagefind.app/docs/hosting/">static hosting</a> and <a href="https://zensical.org/docs/customization/">Zensical customization</a>.</p>
+        <a class="back" href="#top">Back to contents ↑</a>
+      </section>
+    </article>
+  </main>
+  <footer><a href="../explorer/">Rules Explorer</a> &nbsp;·&nbsp; <a href="../about/">About this preview</a> &nbsp;·&nbsp; <a href="https://www.fedramp.gov/2026/">Official FedRAMP site</a></footer>
+</body>
+</html>

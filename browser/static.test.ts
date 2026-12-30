@@ -26,8 +26,16 @@ test("static explorer and dedicated index agree on source, anchors and coverage"
 });
 
 test("all local navigation, scripts, fonts and styles resolve under the mounted project", async () => {
-  for (const page of ["index.html", "about/index.html", "explorer/index.html"]) {
+  for (const page of ["index.html", "about/index.html", "explorer/index.html", "documentation/index.html"]) {
     const source = await Bun.file("html/" + page).text();
+    if (page === "documentation/index.html") {
+      expect(source).toContain('href="../explorer/"');
+      for (const [, target] of source.matchAll(/href="#([^"]+)"/g)) {
+        expect(source).toContain('id="' + target + '"');
+      }
+    } else {
+      expect(source).toContain('class="top-link docs-link"');
+    }
     expect(source).not.toMatch(/<(?:img|script)\b[^>]*src="(?:https?:)?\/\//i);
     for (const [, ref] of source.matchAll(/\s(?:src|href)="([^"]+)"/g)) {
       if (ref!.startsWith("#") || /^(https?:|mailto:)/.test(ref!)) continue;
