@@ -265,6 +265,22 @@ async function mobile() {
   await toggle.press("Space");
   assert(!(await profile.isVisible()));
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByRole("link", { name: "Docs – project documentation" }).click();
+  const jumps = page.getByRole("navigation", { name: "Quick links" });
+  await jumps.getByRole("link", { name: "Screenshots" }).click();
+  const captures = await page.locator("#screens img").all();
+  assert.equal(captures.length, 5);
+  for (const image of captures) {
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate((node) => node.decode());
+    assert(await image.evaluate((node) => node.naturalWidth > 0 && node.clientWidth <= innerWidth));
+  }
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await jumps.getByRole("link", { name: "Local review" }).click();
+  await page.waitForURL(/#maintenance$/);
+  await jumps.getByRole("link", { name: "Evaluation" }).click();
+  await page.waitForURL(/#evaluation$/);
+  assert.equal(await page.locator("#evaluation h3").count(), 10);
   await page.close();
 }
 

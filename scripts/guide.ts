@@ -44,6 +44,9 @@ export async function buildGuide(release: string) {
     }
   }
   let page = await Bun.file("documentation/index.html").text();
+  // Returning readers may have the previous layout cached after a release.
+  const styles = Bun.hash(await Bun.file("documentation/guide.css").text()).toString(16);
+  page = page.replace("{{styles}}", styles);
   const links = sections.map(([id, label]) => `<a href="#${id}">${label}</a>`).join("\n      ");
   page = page.replace("{{release}}", release).replaceAll("{{links}}", links);
   for (const [id, label, heading] of sections) {
