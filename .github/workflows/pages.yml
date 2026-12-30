@@ -3,6 +3,14 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Hosted verification platform
+        type: choice
+        options:
+          - ubuntu-latest
+          - macos-latest
+        default: ubuntu-latest
 permissions:
   contents: read
 concurrency:
@@ -10,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -34,7 +42,12 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           curl --retry 8 --retry-connrefused --fail -sS http://127.0.0.1:4178/pagefind-test/ -o /dev/null
-          CHROME_PATH="$(command -v google-chrome)" bun run browser
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            export CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          else
+            export CHROME_PATH="$(command -v google-chrome)"
+          fi
+          bun run browser
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
           path: html

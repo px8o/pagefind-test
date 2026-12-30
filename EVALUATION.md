@@ -1,5 +1,7 @@
 # Standalone architecture and evaluation
 
+[Try the explorer](https://px8.org/pagefind-test/explorer/) · [Screenshots](#screenshots) · [Coverage](#scope-and-correctness) · [Performance](#local-performance-and-accessibility) · [Implementation and developer guide](README.md)
+
 **Recommendation.** Keep Pagefind for the searchable rulebook and evaluate it with readers. A few hundred fixed records could support simpler native checkbox filtering with less code. The value of Pagefind here is its indexed full-text search, phrase handling, browser-only execution and ability to extend the searchable corpus. Its native result cards and counts are a poor fit for comparing effective obligations.
 
 ## What the prototype demonstrates
@@ -56,3 +58,27 @@ Timing used browser paint and resource entries, a MutationObserver on `data-read
 5. **Deployment.** Keep self-hosted immutable assets, compression and complete release swaps. Review CSP against the actual worker and inline theme scripts, check caching across releases, and monitor payload, first usable content, input latency and memory on slow devices. Run browser tests under the target subdirectory and verify the deployed artifact and its fallback. Keep the preview visibly unofficial until any separate review of authority and branding.
 
 A pure filtering implementation could avoid WASM and the worker and simplify counts for a small, fixed FRR-only page. It would still need an approach to stemming, exact phrases, punctuation, supporting-text indexing and future collections. No comparative CPU benchmark was run. For this prototype, correctness and the search capabilities justify retaining Pagefind while the interaction design is evaluated.
+
+## Screenshots
+
+These captures show the working prototype before the Docs link was added. The [online guide](https://px8.org/pagefind-test/documentation/) places them alongside the worked examples.
+
+### Class A permits use of a trust center
+
+![One mobile result for the 20x Class A provider profile with force MAY](documentation/screens/mobile.png)
+
+### Selecting a provider profile
+
+![Mobile filter controls showing 71 applicable 20x Class A provider rules](documentation/screens/mobile-filters.png)
+
+### Mobile dark theme
+
+![Dark mode with the full collection and the Verified Emails rule](documentation/screens/dark.png)
+
+### Browsing on desktop
+
+![Desktop rulebook with filters and a matching outline](documentation/screens/desktop.png)
+
+### Comparing effective forces
+
+![One rule with two variations, MAY in 20x A and MUST in the other supported profiles](documentation/screens/comparison.png)
