@@ -64,8 +64,12 @@ main { display: grid; grid-template-columns: 14rem minmax(0,1fr); gap: 0 4rem; p
   text-transform: uppercase;
   color: var(--accent);
 }
-.contents a { display: block; font-size: 1rem; padding: .54rem 0; border-bottom: 1px solid var(--line); text-decoration: none }
-.contents a:hover { text-decoration: underline }
+.contents { max-height: calc(100vh - 2.5rem); overflow-y: auto }
+.contents a, .mobile-contents a { display: block; font-size: 1rem; padding: .54rem 0; border-bottom: 1px solid var(--line); text-decoration: none }
+.contents a:hover, .mobile-contents a:hover { text-decoration: underline }
+.mobile-contents { display: none }
+.jump { display: flex; flex-wrap: wrap; column-gap: 1rem; margin: -.4rem 0 1.1rem; font-size: 1rem; font-weight: 650 }
+.jump a { padding-block: .65rem }
 h1,h2 { font-family: Merriweather, Georgia, serif; letter-spacing: -.028em; line-height: 1.28; text-wrap: balance }
 h1 { font-size: clamp(1.85rem, 5vw, 2.8rem); margin: .4rem 0 .75rem }
 h2 { font-size: clamp(1.4rem, 3vw, 1.8rem); margin: 0 0 1rem }
@@ -74,7 +78,7 @@ p { margin: 0 0 1rem }
 .lede { font-size: 1.22rem; color: var(--muted) }
 section { border-top: 1px solid var(--line); padding: 2rem 0 1.6rem; scroll-margin-top: .75rem }
 .back { display: inline-block; padding-block: .4rem; font-size: 1rem }
-.callout { padding: 1rem 1.15rem; border-left: .24rem solid var(--accent); background: var(--tint) }
+#evaluation > p:first-of-type { padding: 1rem 1.15rem; border-left: .24rem solid var(--accent); background: var(--tint) }
 ul,ol { padding-left: 1.3rem }
 li + li { margin-top: .55rem }
 li::marker { color: var(--accent); font-weight: 700 }
@@ -85,16 +89,18 @@ thead { background: var(--tint) }
 caption { text-align: left; font-weight: 650; margin-bottom: .5rem }
 code { font: .87em/1.48 ui-monospace, monospace }
 pre { padding: 1rem; font-size: 1rem; background: var(--tint); white-space: pre-wrap; overflow-wrap: anywhere }
-figure { margin: 1.35rem 0 }
-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: .35rem }
-figcaption { font-size: 1rem; color: var(--muted); margin-top: .5rem }
-.phones { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem }
+.capture { display: block; margin-block: .75rem 1.8rem }
+.capture img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: .35rem }
+.capture img[src*="mobile"], .capture img[src*="dark"] { max-width: 390px; aspect-ratio: 390/940 }
+.capture img[src*="desktop"] { aspect-ratio: 1440/980 }
+.capture img[src*="comparison"] { aspect-ratio: 1350/960 }
 footer { padding-block: 1.5rem; border-top: 1px solid var(--line); font-size: 1rem }
 @media (max-width: 56rem), (max-height: 32rem) {
   main { display: block; max-width: 46rem; padding-block: 1.6rem }
-  .contents { position: static; padding: .4rem 0 1.75rem }
-  .contents a { padding-block: .6rem }
-  .contents a:last-child { border-bottom: none }
+  .contents { display: none }
+  .jump { margin-bottom: .35rem }
+  .mobile-contents { display: block; margin-bottom: .5rem }
+  .mobile-contents summary { cursor: pointer; padding-block: .6rem; font-weight: 650; color: var(--accent) }
 }
 @media (max-width: 36rem) {
   body { font-size: 1.0625rem }
@@ -102,15 +108,14 @@ footer { padding-block: 1.5rem; border-top: 1px solid var(--line); font-size: 1r
   header span { font-size: .8rem; max-width: 4rem; line-height: 1.18 }
   header img { width: 26px; height: 26px }
   .lede { font-size: 1.12rem }
-  .phones { display: block; max-width: 24.375rem; margin: auto }
   th,td { padding: .5rem .25rem }
   table { font-size: .94rem }
 }
 @media print {
   :root { color-scheme: light; --ink: black; --paper: white; --muted: #333; --link: #164d72; --tint: #eee }
-  header,.back,.contents,footer { display: none }
+  header,.back,.contents,.mobile-contents,.jump,footer { display: none }
   main { display: block; max-width: none; padding: 0 }
   body { font-size: 11pt }
-  figure, table, pre { break-inside: avoid }
+  .capture, table, pre { break-inside: avoid }
   h2,h3 { break-after: avoid }
 }

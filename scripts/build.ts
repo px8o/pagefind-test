@@ -2,6 +2,7 @@ import { cp, mkdir, rm, watch } from "node:fs/promises";
 import { loadData } from "./profiles";
 import { buildIndex, records, release } from "./records";
 import { render } from "./render";
+import { buildGuide } from "./guide";
 
 async function generate() {
   const { document, rules } = loadData();
@@ -11,6 +12,7 @@ async function generate() {
   console.log(`${release(document)} · ${rules.length} rules · ${pages.length} Pagefind records`);
   await rm("src/pagefind", { recursive: true, force: true });
   await cp("documentation", "src/documentation", { recursive: true });
+  await buildGuide(release(document));
   for (const file of files) await Bun.write("src/pagefind/" + file.path, file.content);
   for (const name of ["merriweather", "source-sans-3"]) {
     const dir = `node_modules/@fontsource-variable/${name}/`;
@@ -57,6 +59,7 @@ if (!dev) {
       }, 300);
     }
   }
-  for (const source of ["scripts", "rules", "about.md", "documentation"]) void monitor(source);
+  for (const source of ["scripts", "rules", "about.md", "documentation", "README.md", "EVALUATION.md"])
+    void monitor(source);
   process.exit(await child.exited);
 }

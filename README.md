@@ -8,7 +8,9 @@ Choose a **Provider profile** to view the corresponding provider export. Selecti
 
 ## Local review
 
-Use Bun 1.5.0, Python 3.15.3 and an isolated virtual environment on macOS or Linux. [The version file](.tool-versions) works with mise. From the repository root, with these versions on PATH, run
+For a phone review, [open the published explorer](https://px8.org/pagefind-test/explorer/). No installation is needed. The steps below are optional for developers who want to reproduce the prototype on macOS or Linux.
+
+Start with a checkout of [the source repository](https://github.com/px8o/pagefind-test). Use Bun 1.5.0, Python 3.15.3 and an isolated virtual environment. [The version file](.tool-versions) works with mise. In the repository root, with these versions on PATH, run
 
 ```sh
 python3 -m venv .venv
@@ -18,7 +20,9 @@ bun run build
 bun run preview
 ```
 
-Open [the local explorer](http://127.0.0.1:4178/pagefind-test/explorer/). The project root also forwards to this page. Change `PORT` to run a second preview. For development, stop the preview and use `bun run dev`. This starts Zensical serve on its development port, normally [8000](http://127.0.0.1:8000/pagefind-test/explorer/). It watches the inputs, regenerates the index, and reloads changes. Restart after editing the running TypeScript generator itself so Bun reloads its imports.
+Open `http://127.0.0.1:4178/pagefind-test/explorer/` in the browser on that computer. Search for `CDS-CSO-UTC`. Switch the provider profile from 20x Class A to Class B and confirm that MAY changes to MUST. Tap **Docs** to review this guide. Stop the preview with Ctrl+C.
+
+To use a different port, set `PORT`. For development, stop the preview and use `bun run dev`. This starts Zensical serve on its development port, normally `http://127.0.0.1:8000/pagefind-test/explorer/`. It watches the inputs, regenerates the index, and reloads changes. Restart after editing the running TypeScript generator itself so Bun reloads its imports.
 
 The build recreates `src/` and `html/`. Keep authored material outside both. A clean build removes old index shards. The only deployable directory is `html/`. No extra indexing step or backend is needed.
 
@@ -40,6 +44,8 @@ bun run browser
 `check` runs TypeScript, resolution and renderer tests, a strict Zensical build, and assertions against the emitted HTML and Pagefind metadata. The browser suite uses the actual index, verifies displayed statements and membership against all provider exports and forces, and covers search, URL history, invalid selections, instant navigation, mobile keyboard access, both themes and static fallbacks. To test a different mount, supply the project base URL including its trailing slash to `bun run browser`. Testing an identical release is important because the assertions read the local source.
 
 ## Source and build
+
+[The documentation page](https://px8.org/pagefind-test/documentation/) combines this guide and [the evaluation](EVALUATION.md) during the build. Edit those Markdown files to update the published text. The page template and screenshot files live in `documentation/`.
 
 The [consolidated JSON](rules/fedramp-consolidated-rules.json), schema and the transitive dependencies of the profile exporter are unchanged files from [the matching rules revision](https://github.com/FedRAMP/rules/tree/43e916b3ad2c2a82b1bc682df894ec10de25f195). Its release is CR26.v33, dated December 3, 2026. The JSON SHA-256 is `f3f4efc9a25ce2610e6a5469c43b7ee77afb8029601272f01a688b89f83e8de4`. The [2026 site snapshot](https://github.com/FedRAMP/2026/tree/f3a6f958059d583ff6816d2eb39bce2fcbcb7daa) supplied the reference design and pinned that same rules revision. This project builds independently. Its repository contains no full documentation tree, submodule, control catalog, upstream deployment workflow or automatic upstream sync.
 

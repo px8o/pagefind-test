@@ -30,6 +30,12 @@ test("all local navigation, scripts, fonts and styles resolve under the mounted 
     const source = await Bun.file("html/" + page).text();
     if (page === "documentation/index.html") {
       expect(source).toContain('href="../explorer/"');
+      const assessment = source.split('<section id="evaluation">')[1]!.split("</section>")[0]!;
+      expect(assessment.match(/<h3>\d+\. /g)).toHaveLength(10);
+      expect(source.match(/<a class="capture" href="screens\//g)).toHaveLength(5);
+      expect(source).toContain("bun run preview");
+      expect(source).toContain("http://127.0.0.1:4178/pagefind-test/explorer/");
+      expect(source).not.toContain("{{");
       for (const [, target] of source.matchAll(/href="#([^"]+)"/g)) {
         expect(source).toContain('id="' + target + '"');
       }
