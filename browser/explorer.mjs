@@ -174,6 +174,7 @@ async function checkProfiles(page) {
   for (const { name, query, rows } of profiles) {
     await visit(page, query);
     assert.deepEqual(await matches(page), ids(rows), name);
+    assert.equal(await page.locator("#results .rule-scope, #results h5").count(), 0, name + " omits repeated applicability");
     const rendered = new Map(
       await page.locator(article).evaluateAll((els) =>
         els.map((el) => [
@@ -294,6 +295,7 @@ async function interactions(page) {
   assert.equal(normalize(await page.locator("main article .statement:visible").textContent()),
     normalize(rules.get(target).statement), "The permanent page opens the version shown in a filtered reader");
   await visit(page, { q:target, type:"20x" });
+  assert.equal(await filtered.locator(".rule-scope").count(), 0, "Keep class choices without the repeated scope");
   assert.deepEqual(await filtered.locator(".tabbed-labels label").allTextContents(), ["Class A", "Classes B, C"]);
   assert.equal(await filtered.locator('[data-calendar="20x"]').count(), 1);
   assert.equal(await filtered.locator('[data-calendar="rev5"]').count(), 0);
@@ -351,6 +353,22 @@ async function fallback(javaScriptEnabled) {
 async function mobile() {
   const page = await openPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   page.on("pageerror", (error) => errors.push(error.message));
+  const id = "AFC-FRP-CDS";
+  const rule = page.locator(article + "#" + id);
+  for (const filter of [{type:"20x"}, {class:"A"}, {affects:"FedRAMP"}, {path:"Agency"}]) {
+    await visit(page, {q:id, ...filter});
+    assert.equal(await rule.locator("[data-rule-body] > .statement:first-child").count(), 1,
+      "Criticality Designators starts with the statement for " + JSON.stringify(filter));
+    assert.equal(await rule.locator("ol > li").count(), 3);
+  }
+  await page.locator("#clear-all").click();
+  await page.waitForSelector(ready);
+  assert(await rule.locator("h5").isVisible());
+  assert(await rule.getByText("FedRAMP · Program · 20x", {exact:false}).isVisible());
+  await page.goto(new URL("rules/" + id + "/", site).href);
+  assert(await page.locator("main article h2.rule-scope").isVisible());
+  assert(await page.locator("main article p.rule-scope").isVisible());
+
   await visit(page);
   await combinedTabs(page);
   const toggle = page.locator("#filters > summary");

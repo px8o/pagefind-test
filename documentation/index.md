@@ -12,7 +12,7 @@ This unofficial v34 prototype builds <!-- TOTAL -->. [Open the rulebook](../inde
 
 Where requirements vary, the page shows common material once. Each tab contains the fields that change for that class or group of classes. [Public Marketplace Information](../rules/MKT-CSO-PMI/index.md) has a shared statement. Its Class A tab lists 17 items and its other tab lists 20. Each list keeps its source order so you can read the full requirement without piecing together additions or exceptions.
 
-In Explorer, unrelated rules keep their own tab selection. Use the profile filter to apply a class across the whole selection. A filter that leaves only one version removes the tab bar for that rule. Opening its heading takes you to the same version on the standalone page.
+In Explorer, unrelated rules keep their own tab selection. Use the profile filter to apply a class across the whole selection. Selecting a certification, class, path or audience hides the repeated applicability lines under each rule title. The standalone page retains the full applicability information. A filter that leaves only one version removes the tab bar for that rule. Opening its heading takes you to the same version on the standalone page.
 
 ## Screenshots { #screens }
 

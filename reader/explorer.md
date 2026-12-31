@@ -33,4 +33,4 @@ Unofficial v34 draft · [Browse individual pages](../index.md) · [How this work
 <div id="directory">
 <!-- DIRECTORY -->
 </div>
-<script defer src="../reader/reader.js?layout=tabs"></script>
+<script defer src="../reader/reader.js?layout=scope"></script>

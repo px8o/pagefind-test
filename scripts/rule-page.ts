@@ -303,7 +303,8 @@ export function ruleBody(rule: Rule, document: Model["document"]): string {
     const { heading, routes } = applicability(v.scopes);
     return paragraphs([
       `<div markdown="1" data-rule-body="${rule.id}" data-variant="${v.id}" id="${v.id}" data-force="${v.entry.force}">`,
-      "## " + heading, routes, ...Object.values(first), "</div>",
+      "## " + heading + " { .rule-scope }", routes + "\n{: .rule-scope }",
+      ...Object.values(first), "</div>",
     ]);
   }
 
