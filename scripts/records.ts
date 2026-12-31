@@ -15,7 +15,7 @@ const plain = (obj: unknown): string => {
   return typeof obj === "string" && !/^https?:/.test(obj) ? obj : "";
 };
 
-function record(rule: Rule, v: Variant, inventory: Record<string, any>, i: number) {
+function record(rule: Rule, v: Variant, inventory: Record<string, any>, i: number, version: string) {
   const e = v.entry;
   const item = inventory[rule.id];
   const terms: string[] = e.enriched?.terms ?? [];
@@ -42,11 +42,11 @@ function record(rule: Rule, v: Variant, inventory: Record<string, any>, i: numbe
   const codes = [rule.id, ...Object.keys(aliases).filter(key => aliases[key] === rule.id)];
   const entry: pagefind.CustomRecord = {
     language: "en",
-    url: `/rules/${rule.id}/?variant=${encodeURIComponent(v.id)}#${v.id}`,
+    url: `/pagefind-test/rules/${rule.id}/?variant=${encodeURIComponent(v.id)}#${v.id}`,
     content: [rule.name, ...codes, ...codes.map(c => c.replaceAll("-", "")), rule.setName,
       rule.subsetName, rule.description, plain(e), references, ...Object.values(facets).flat()]
       .join(" ").replace(/\s+/g, " "),
-    meta: { title: rule.name, rule: rule.id, variant: v.id, force: e.force, source: item.path },
+    meta: { version, title: rule.name, rule: rule.id, variant: v.id, force: e.force, source: item.path },
     filters: { ...facets, scope: scopes, identifier: codes, variation: [v.id] },
     sort: { order: String(i + 1) },
   };
@@ -61,7 +61,7 @@ export async function indexRules(model: Model) {
     for (const [i, rule] of model.rules.entries()) {
       const variants = [];
       for (const v of rule.variants) {
-        const { entry, variant } = record(rule, v, model.document.info.enriched.index, i);
+        const { entry, variant } = record(rule, v, model.document.info.enriched.index, i, String(model.document.info.version));
         const added = await index.addCustomRecord(entry);
         if (added.errors.length) throw Error(added.errors.join("\n"));
         variants.push(variant);

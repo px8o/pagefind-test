@@ -45,9 +45,11 @@ for (const group of groups) {
     const path = `rules/${r.id}/index.md`;
     const former = Object.keys(aliases).filter(k => aliases[k] === r.id);
     const note = former.length ? `This draft moves ${former[0]} here and consolidates material from ${former.slice(1).join(", ")}.\n\n` : "";
+    const description = "Unofficial FedRAMP v" + document.info.version + " draft. " + title(r) +
+      (former.length ? " (formerly " + former[0] + ")" : "") + ". Read the requirements and applicability for " + r.setName + ".";
     await page(path, title(r), `Unofficial v34 draft · [${r.subset}](../../${file}) · [Read in Explorer](../../explorer/?subset=${r.subset}#${r.id})
 
-${note}${ruleBody(r, document)}`);
+${note}${ruleBody(r, document)}`, `description: ${quoted(description)}\n`);
     pages.push(`{ ${quoted(title(r))} = ${quoted(path)} }`);
   }
   book.push(`{ ${quoted(setTitle)} = [${pages.join(", ")}] }`);

@@ -14,7 +14,7 @@ Pagefind builds a static text index and searches it in the browser. It supports 
 
 ### How much JavaScript did we need?
 
-The combined reader is about 270 lines of plain JavaScript, roughly 12 KB before compression. It loads only in Explorer. JavaScript translates selections into queries, checks applicability, counts distinct rules, groups matching variations under one ID and restores source order. It loads the rendered sections, updates the address and handles Back and Forward. Share the explorer URL for a selection or the rule URL for a citation. Pagefind returns matches. Our code turns them into a continuous document.
+The combined reader is about 320 lines of plain JavaScript, roughly 14 KB before compression. It loads only in Explorer. JavaScript translates selections into queries, checks applicability, counts distinct rules, groups matching variations under one ID and restores source order. It loads the rendered sections, updates the address and handles Back and Forward. Share the explorer URL for a selection or the rule URL for a citation. Pagefind returns matches. Our code turns them into a continuous document.
 
 ### Does Pagefind understand applicability?
 
@@ -40,7 +40,7 @@ Routine wording changes flow through the exporter. New fields, profile rules and
 
 ### Is performance acceptable?
 
-Individual pages can display a rule without initializing the reader. Broad selections can still fetch many rulesets and create a long document. We have no real-phone benchmark for this rebuild. Measure time to readable text, filter changes and scroll responsiveness on slower connections before drawing a conclusion.
+The [hosted sample](#measurement) suggests the reader is responsive enough for prototype review. Individual pages can display a rule without initializing the reader. Broad selections can still fetch many rulesets and create a long document. We have no real-phone benchmark for this rebuild. Measure time to readable text, filter changes and scroll responsiveness on slower connections before drawing a conclusion.
 
 ### Would a JavaScript bundle be simpler?
 

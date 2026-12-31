@@ -4,7 +4,7 @@ This unofficial v34 prototype builds <!-- TOTAL -->. [Open the rulebook](../inde
 
 1. Look up [CDS-CSO-PUB](../rules/MKT-CSO-PMI/index.md). The v34 rule has a new ID. Use the rule page when you need a stable citation.
 2. Compare [Use Trust Centers](../explorer/?q=CDS-CSO-UTC) across classes. Choose **20x · Class A** under **Provider profile**, then select B. Watch the obligation and wording change.
-3. Search for [trust center](../explorer/?q=trust+center), narrow by obligation or ruleset, then scroll through the complete matches. Use **Jump to rule** to skip ahead and **Copy link** to share that selection.
+3. Search for [trust center](../explorer/?q=trust+center), narrow by obligation or ruleset, then scroll through the complete matches. Use **Jump to…** to skip ahead and **Copy link** to share that selection.
 
 <!-- EVALUATION -->
 
@@ -63,7 +63,7 @@ A URL such as [20x A provider obligations](../explorer/?type=20x&class=A&affects
 
 Add its values to the record's `facets` in `scripts/records.ts`. Add a label to `fields` in `reader/reader.js` and test membership and counts in `browser/explorer.mjs`. If the value depends on class or path, preserve that relationship in the scope or index separate versions. Rebuild both indexes and the pages together.
 
-### Measurement
+### Measurement { #measurement }
 
 READER_MEASUREMENTS
 

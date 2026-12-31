@@ -97,6 +97,8 @@
     const url = new URL(location.pathname, location.origin);
     url.search = state;
     history[replace ? "replaceState" : "pushState"]({}, "", url);
+    if (wide.matches && reader.getBoundingClientRect().top < 0)
+      reader.scrollIntoView({block:"start"});
     refresh();
   }
   function reflect() {
@@ -219,6 +221,7 @@
     for (const [key, subset] of alternatives) counts(key, subset);
     const n = matches.length;
     $("count").textContent = n + (n === 1 ? " rule" : " rules");
+    $("show-rules").textContent = "Show " + $("count").textContent;
     const contents = document.createDocumentFragment(), jump = $("jump");
     jump.replaceChildren(new Option("Jump to…", ""));
     jump.disabled = !n;
@@ -252,9 +255,16 @@
     $("directory").hidden = $("notice").hidden = true;
     reader.hidden = false;
     reader.setAttribute("data-ready", "");
+    $("missing").hidden = true;
     if (hash) {
       const dest = Object.hasOwn(aliases, hash) ? aliases[hash] : hash;
-      if (index.has(dest) || names.has(dest)) $(dest)?.scrollIntoView({block:"start"});
+      if ((index.has(dest) || names.has(dest)) && $(dest)) $(dest).scrollIntoView({block:"start"});
+      else if (index.has(dest)) {
+        const link = node("a", "Read " + dest + " on its own page");
+        link.href = new URL("rules/" + dest + "/", base);
+        $("missing").replaceChildren("The linked rule is outside this selection. ", link);
+        $("missing").hidden = false;
+      }
     }
   }
   function refresh(hash) { render(hash).catch(fail); }
@@ -268,6 +278,11 @@
     }
     commit();
   });
+  $("show-rules").onclick = () => {
+    $("filters").open = false;
+    $("filters").querySelector("summary").focus({preventScroll:true});
+    $("filters").scrollIntoView({block:"start"});
+  };
   $("clear-all").onclick = () => {
     state = new URLSearchParams();
     box.value = "";

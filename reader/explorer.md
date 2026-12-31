@@ -15,14 +15,16 @@ Unofficial v34 draft · [Browse individual pages](../index.md) · [How this work
         <label for="provider-profile">Provider profile</label>
         <select id="provider-profile"><option value="">Choose a profile</option></select>
         <div id="facets"></div>
+        <button id="show-rules" type="button">Show results</button>
       </div>
     </details>
     <div class="reading">
       <div class="tools">
         <strong id="count" role="status">Searching…</strong>
-        <select aria-label="Jump to a matching rule" id="jump"></select>
+        <select aria-label="Jump to a ruleset, subset or rule" id="jump"></select>
         <button id="copy-view" type="button">Copy link</button>
       </div>
+      <p id="missing" hidden></p>
       <div id="results"></div>
     </div>
   </div>

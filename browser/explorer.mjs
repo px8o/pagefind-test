@@ -190,6 +190,15 @@ async function interactions(page) {
   assert.deepEqual(await matches(page), []);
   await visit(page, { q: target, type: "20x", path: "Agency" });
   assert.deepEqual(await matches(page), [], "20x cannot borrow a Rev5 path");
+  await visit(page, { ruleset:"CDS" }, oldId);
+  await page.locator("#missing a").click();
+  assert.equal(page.url(), new URL("rules/" + currentId + "/",site).href);
+  await page.locator('main article a[href*="explorer/?subset="]').first().click();
+  await page.waitForSelector(ready);
+  assert.equal(new URL(page.url()).hash, "#" + currentId);
+  assert((await matches(page)).includes(currentId));
+  await page.locator("#" + currentId + " h4 a").click();
+  assert.equal(page.url(), new URL("rules/" + currentId + "/",site).href);
   await page.goto(new URL("rules/" + oldId + "/", site).href);
   await page.waitForURL((url) => url.pathname === site.pathname + "rules/" + currentId + "/");
   assert((await page.title()).includes(currentId));
@@ -234,6 +243,9 @@ async function mobile() {
   assert.deepEqual(await matches(page), ids(profiles.find((p) => p.name === "rev5-D").rows));
   await checkWidth(page);
   if (await isOpen()) await toggle.press("Space");
+  assert(!(await isOpen()));
+  await toggle.click();
+  await page.locator("#show-rules").click();
   assert(!(await isOpen()));
   await checkWidth(page);
 

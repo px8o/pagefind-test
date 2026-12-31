@@ -1,5 +1,7 @@
 /* Confined to the combined reader. Use the native theme's type and colors. */
 #reader [hidden], #reader[hidden], #directory[hidden], #notice[hidden] { display:none }
+#reader, #filters { scroll-margin-top:5.5rem }
+#reader #show-rules { display:none }
 #reader { --line:var(--md-default-fg-color--lightest); --accent:var(--md-typeset-a-color); }
 #reader :is(input[type=search], select, button) {
   font:inherit; color:inherit; background:var(--md-default-bg-color);
@@ -47,6 +49,8 @@
 #results h5 + p { margin:.25rem 0 .7rem; color:var(--md-default-fg-color--light); font-size:.72rem }
 #results table { display:block; max-width:100%; overflow:auto }
 @media (max-width:799px) {
+  #reader #show-rules { display:block; width:100%; margin:.5rem 0 }
+  #filters { scroll-margin-top:3rem }
   #reader .columns { grid-template-columns:minmax(0, 1fr); gap:.8rem }
   #reader #filters { position:static; max-height:none; border-block:1px solid var(--line); padding:0; margin:0; font-size:.8rem }
   #reader #filters :is(input[type=search],select) { font-size:max(16px,.8rem) }
