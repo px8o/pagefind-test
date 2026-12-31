@@ -8,7 +8,7 @@
   const coordinates = ["type", "class", "path", "affects"];
   const base = new URL("../", location.href);
   const file = async path => {
-    const response = await fetch(new URL("reader/" + path + ".json", base));
+    const response = await fetch(new URL("reader/" + path + ".json?layout=tabs", base));
     if (!response.ok) throw Error("Unable to load " + path);
     return response.json();
   };
@@ -184,25 +184,86 @@
     if (!loaded.has(set)) loaded.set(set, file(set));
     return loaded.get(set);
   }
-  async function article(rule, versions) {
+  // Leave the original Zensical controls and shared fields in place. For a
+  // single match, unwrap its content so the reader never offers an empty choice.
+  function limitTabs(body, versions, selections, link) {
+    const tabs = body.querySelector(".tabbed-set");
+    if (!tabs) return;
+    const keep = new Set(versions.map(v => v.id));
+    const radios = tabs.querySelectorAll('input[type="radio"]');
+    const labels = tabs.querySelectorAll(".tabbed-labels label");
+    const panels = tabs.querySelectorAll(".tabbed-block");
+    const next = [];
+    // The native theme opens a radio's panel when its ID is the URL fragment.
+    const target = radio => { link.hash = radio === radios[0] ? "" : radio.id; };
+    for (const [i, panel] of panels.entries()) {
+      if (!keep.has(panel.dataset.variant)) {
+        radios[i].remove();
+        labels[i].remove();
+        panel.remove();
+      } else next.push({ panel, radio:radios[i], label:labels[i] });
+    }
+    if (next.length !== versions.length) throw Error("Missing class panels");
+    if (versions.length === 1) {
+      target(next[0].radio);
+      const panel = next[0].panel;
+      panel.removeAttribute("class");
+      tabs.replaceWith(panel);
+    } else {
+      // These tab groups arrive after the theme has initialized. The radio
+      // inputs support native keyboard navigation without a second tab widget.
+      const select = active => {
+        target(active.radio);
+        for (const item of next) item.label.toggleAttribute("data-current", item === active);
+      };
+      for (const item of next) item.radio.onchange = () => select(item);
+      next[0].radio.checked = true;
+      select(next[0]);
+    }
+    if (coordinates.some(key => selections[key]) || next.length < radios.length) {
+      const applicable = versions.flatMap(v => v.scopes.map(s => tuples.get(s)))
+        .filter(scope => scopeMatches(scope, selections));
+      for (const section of body.querySelectorAll("[data-calendar]")) {
+        if (!applicable.some(([type]) => type === section.dataset.calendar)) section.remove();
+      }
+      for (const [i, item] of next.entries()) {
+        const grades = new Set(versions[i].scopes.map(s => tuples.get(s))
+          .filter(scope => scopeMatches(scope, selections)).map(scope => scope[1]));
+        if (/^Class(es)? /.test(item.label.textContent))
+          item.label.textContent = (grades.size === 1 ? "Class " : "Classes ") + [...grades].sort().join(", ");
+      }
+      const routes = new Map();
+      for (const [type, grade, path, party] of applicable) {
+        const label = [party,path,display(type)].filter(Boolean).join(" · ");
+        if (!routes.has(label)) routes.set(label, new Set());
+        routes.get(label).add(grade);
+      }
+      const summary = body.querySelector(".rule-scope");
+      summary.replaceChildren();
+      for (const [route, grades] of routes) {
+        if (summary.childNodes.length) summary.append(node("br"));
+        summary.append(route + " " + [...grades].sort().join(", "));
+      }
+    }
+  }
+  async function article(rule, versions, selections) {
     const parts = await sections(rule.set);
     const result = node("article"), heading = node("h4"), link = node("a", rule.id + " · " + rule.name);
     result.id = result.dataset.rule = rule.id;
     link.href = new URL("rules/" + rule.id + "/", base);
     heading.append(link);
     result.append(heading);
-    for (const v of versions) {
-      // Only same-build sections produced by Zensical are parsed as HTML.
-      if (!parts[v.id]) throw Error("Missing " + v.id);
-      const template = node("template");
-      template.innerHTML = parts[v.id];
-      const body = template.content;
-      body.querySelectorAll(".headerlink").forEach(el => el.remove());
-      body.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
-      body.querySelectorAll("a[href]").forEach(el => { el.href = new URL(el.getAttribute("href"), link.href); });
-      body.querySelectorAll("h2").forEach(h => h.replaceWith(node("h5", h.textContent)));
-      result.append(body);
-    }
+    // Only same-build sections produced by Zensical are parsed as HTML.
+    if (!parts[rule.id]) throw Error("Missing " + rule.id);
+    const template = node("template");
+    template.innerHTML = parts[rule.id];
+    const body = template.content;
+    limitTabs(body, versions, selections, link);
+    body.querySelectorAll(".headerlink").forEach(el => el.remove());
+    body.querySelectorAll("[id]:not(input)").forEach(el => el.removeAttribute("id"));
+    body.querySelectorAll("a[href]").forEach(el => { el.href = new URL(el.getAttribute("href"), link.href); });
+    body.querySelectorAll("h2").forEach(h => h.replaceWith(node("h5", h.textContent)));
+    result.append(body);
     return result;
   }
   async function render(hash) {
@@ -216,7 +277,7 @@
     const [found, alternatives] = await Promise.all([main, Promise.all(totals)]);
     if (seq !== serial) return;
     const matches = rules.map(r => [r, r.variants.filter(v => found.matched.has(v.id))]).filter(([,vs]) => vs.length);
-    const articles = await Promise.all(matches.map(([r,vs]) => article(r, vs)));
+    const articles = await Promise.all(matches.map(([r,vs]) => article(r, vs, found.selections)));
     if (seq !== serial) return;
     for (const [key, subset] of alternatives) counts(key, subset);
     const n = matches.length;

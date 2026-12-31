@@ -5748,23 +5748,6 @@
         
       
       
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  MKT-CSO-PMI · Public Marketplace Information
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
       <a href="././" class="md-nav__link md-nav__link--active">
         
   
@@ -5780,48 +5763,6 @@
   
 
       </a>
-      
-        
-
-
-<nav class="md-nav md-nav--secondary" aria-label="On this page">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      On this page
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#20x-a" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        20x A
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#20x-b-c-rev5-b-c-d" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        20x B, C · Rev5 B, C, D
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
       
     </li>
   
@@ -9204,11 +9145,6 @@
                       
                     
                     
-                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-                      <div class="md-sidebar-button__wrapper">
-                        <label class="md-sidebar-button" for="__toc"></label>
-                      </div>
-                    
                   
                   <div class="md-sidebar__inner">
                     
@@ -9220,36 +9156,6 @@
   
     
   
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      On this page
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#20x-a" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        20x A
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#20x-b-c-rev5-b-c-d" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        20x B, C · Rev5 B, C, D
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
   
 </nav>
                   </div>
@@ -9400,10 +9306,12 @@
 <h1 id="mkt-cso-pmi-public-marketplace-information">MKT-CSO-PMI · Public Marketplace Information<a class="headerlink" href="#mkt-cso-pmi-public-marketplace-information" title="Permanent link">&para;</a></h1>
 <p>Unofficial v34 draft · <a href="../../rulesets/MKT/">MKT-CSO</a> · <a href="../../explorer/?subset=MKT-CSO#MKT-CSO-PMI">Read in Explorer</a></p>
 <p>This draft moves CDS-CSO-PUB here and consolidates material from CDS-CSO-SVC, CCM-OCR-NRD, CCM-QTR-NRD.</p>
-<div data-force="MUST" data-variant="MKT-CSO-PMI-20x-A" id="MKT-CSO-PMI-20x-A">
-<h2 id="20x-a">20x A<a class="headerlink" href="#20x-a" title="Permanent link">&para;</a></h2>
-<p>Providers · Program</p>
+<div data-rule-body="MKT-CSO-PMI">
+<p class="rule-scope">Providers · 20x A, B, C (Program) · Rev5 B, C, D (Program and Agency)</p>
 <p class="statement">Providers <strong>MUST</strong> publicly share up-to-date information about the cloud service offering, in both human-readable and JSON formats, to ensure FedRAMP and GRC tools have to up-to-date information about the offering and that folks can find that information easily from the provider directly. The expected information includes at least the following information that is available and applicable:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="MKT-CSO-PMI-20x-A" name="__tabbed_MKT-CSO-PMI" type="radio" /><input id="MKT-CSO-PMI-20x-B" name="__tabbed_MKT-CSO-PMI" type="radio" /><div class="tabbed-labels"><label for="MKT-CSO-PMI-20x-A">Class A</label><label for="MKT-CSO-PMI-20x-B">Classes B, C, D</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block" data-variant="MKT-CSO-PMI-20x-A" data-force="MUST">
 <ol>
 <li>FedRAMP ID (this will be assigned by FedRAMP)</li>
 <li>Service Model</li>
@@ -9423,65 +9331,8 @@
 <li>Baseline (i.e. CR26) and version of the FedRAMP Rules and Schemas (i.e. v34) used</li>
 <li>Any additional information required by applicable FedRAMP Marketplace Listing rules</li>
 </ol>
-<p><strong>Designation</strong> · Directly Verifiable Rule · DVR</p>
-<details class="note">
-<summary>Notes</summary>
-<ul>
-<li>Generally, this information should be available on a public webpage or publicly shared in a FedRAMP-compatible trust center.</li>
-<li>The JSON data for this rule will be consumed by FedRAMP and agency GRC tools using automation with web-based tools. Do not expect FedRAMP or your customers to download this data directly, it should be accessible for common web frameworks. FedRAMP strongly recommends that application engineering experts be involved in making public JSON data and the related information available in a way that can work with web-based applications.</li>
-</ul>
-</details>
-<details class="example">
-<summary>Artifacts, JSON schema</summary>
-<p><strong>Artifacts</strong></p>
-<ul>
-<li>URL to the human-readable data.</li>
-<li>URL to the machine-readable data.</li>
-</ul>
-<p><strong>JSON schema</strong> · <a href="https://fedramp.gov/schemas/fedramp-certification-package-overview-schema-2026-06-24.json">FedRAMP Certification Package Overview (FRC-CSO-PKG)</a></p>
-</details>
-<details class="question">
-<summary>Defined terms (2)</summary>
-<p><strong>Cloud Service Offering</strong> · FRD-CSO</p>
-<p>A specific, packaged cloud computing product or service supplied by a cloud service provider for use by customers, that is the subject of a FedRAMP Certification.</p>
-<p><strong>Also called</strong> · CSO, cloud service offerings</p>
-<ul>
-<li>The FedRAMP Minimum Assessment Scope defines the full scope of the cloud service offering from the perspective of a FedRAMP Certification.</li>
-</ul>
-<hr />
-<p><strong>Trust Center</strong> · FRD-TRC</p>
-<p>A secure repository or service used by cloud service providers to store and share FedRAMP Certification Data. Trust centers are the complete and definitive source for FedRAMP Certification Data and must follow the FedRAMP Certification Data Sharing rules to be FedRAMP-compatible.</p>
-<p><strong>Also called</strong> · trust centers</p>
-<ul>
-<li>In FedRAMP documentation, all references to trust centers indicate FedRAMP-compatible trust centers unless otherwise specified.</li>
-</ul>
-</details>
-<details class="info">
-<summary>Effective dates</summary>
-<p><strong>Ruleset dates</strong></p>
-<ul>
-<li>Obtain · 2026-07-04</li>
-<li>Maintain · 2026-07-04</li>
-<li>Default grace date · 2026-07-04</li>
-<li>Grace until next assessment · No</li>
-</ul>
-</details>
-<details class="quote">
-<summary>Change history</summary>
-<ul>
-<li><strong>34</strong> · Moved from CDS-CSO-PUB to Marketplace rules to clarify that this requirement is for FedRAMP Marketplace listing information and GRC tool information and should not be deferred until the CDS rules are required. Added details from former CDS-CSO-SVC (Detailed Service List), CCM-OCR-NRD (Next Report Date), and CCM-QTR-NRD (Next Quarterly Review Date) into the requirements so that those rules could be eliminated. · <a href="https://github.com/FedRAMP/rules/issues/79">Source issue</a></li>
-<li><strong>33</strong> · Added a Class A variant. · <a href="https://github.com/FedRAMP/rules/issues/59">Source issue</a></li>
-<li><strong>2026.10.05.01</strong> · Clarified that logo link must be a viewable web image. Added note recommending the involvement of web-based application engineers.</li>
-<li><strong>2026.06.24.01</strong> · Official launch of the FedRAMP Consolidated Rules for 2026.</li>
-</ul>
-</details>
 </div>
-<div data-force="MUST" data-variant="MKT-CSO-PMI-20x-B" id="MKT-CSO-PMI-20x-B">
-<h2 id="20x-b-c-rev5-b-c-d">20x B, C · Rev5 B, C, D<a class="headerlink" href="#20x-b-c-rev5-b-c-d" title="Permanent link">&para;</a></h2>
-<p>Providers · Program · 20x B, C<br />
-Providers · Program · Rev5 B, C, D<br />
-Providers · Agency · Rev5 B, C, D</p>
-<p class="statement">Providers <strong>MUST</strong> publicly share up-to-date information about the cloud service offering, in both human-readable and JSON formats, to ensure FedRAMP and GRC tools have to up-to-date information about the offering and that folks can find that information easily from the provider directly. The expected information includes at least the following information that is available and applicable:</p>
+<div class="tabbed-block" data-variant="MKT-CSO-PMI-20x-B" data-force="MUST">
 <ol>
 <li>FedRAMP ID (this will be assigned by FedRAMP)</li>
 <li>Service Model</li>
@@ -9504,6 +9355,9 @@ Providers · Agency · Rev5 B, C, D</p>
 <li>Current FedRAMP Recognized independent assessment service</li>
 <li>Next scheduled independent assess start and planned end dates</li>
 </ol>
+</div>
+</div>
+</div>
 <p><strong>Designation</strong> · Directly Verifiable Rule · DVR</p>
 <details class="note">
 <summary>Notes</summary>

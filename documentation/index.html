@@ -9285,6 +9285,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-goes-in-a-class-tab" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What goes in a class tab?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#screens" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9680,6 +9691,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-goes-in-a-class-tab" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What goes in a class tab?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#screens" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9868,7 +9890,7 @@
 <h2 id="try-three-reading-tasks">Try three reading tasks<a class="headerlink" href="#try-three-reading-tasks" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Look up <a href="../rules/MKT-CSO-PMI/">CDS-CSO-PUB</a>. The v34 rule has a new ID. Use the rule page when you need a stable citation.</li>
-<li>Compare <a href="../explorer/?q=CDS-CSO-UTC">Use Trust Centers</a> across classes. Choose <strong>20x · Class A</strong> under <strong>Provider profile</strong>, then select B. Watch the obligation and wording change.</li>
+<li>Open <a href="../rules/CDS-CSO-UTC/">Use Trust Centers</a>. Switch from <strong>Class A</strong> to the other tab to see MAY change to MUST. In <a href="../explorer/?q=CDS-CSO-UTC">Explorer</a>, choosing a provider profile shows the applicable version directly.</li>
 <li>Search for <a href="../explorer/?q=trust+center">trust center</a>, narrow by obligation or ruleset, then scroll through the complete matches. Use <strong>Jump to…</strong> to skip ahead and <strong>Copy link</strong> to share that selection.</li>
 </ol>
 <h2 id="evaluation">Evaluation<a class="headerlink" href="#evaluation" title="Permanent link">&para;</a></h2>
@@ -9879,7 +9901,7 @@
 <h3 id="what-does-pagefind-provide-directly">What does Pagefind provide directly?<a class="headerlink" href="#what-does-pagefind-provide-directly" title="Permanent link">&para;</a></h3>
 <p>Pagefind builds a static text index and searches it in the browser. It supports word matching, quoted phrases and filters on fields supplied at build time. A reader can search for “security inbox” across statements and supporting material, then narrow the matches by audience, class or obligation. A facet is simply a field that lets the reader narrow those results.</p>
 <h3 id="how-much-javascript-did-we-need">How much JavaScript did we need?<a class="headerlink" href="#how-much-javascript-did-we-need" title="Permanent link">&para;</a></h3>
-<p>The combined reader is about 320 lines of plain JavaScript, roughly 14 KB before compression. It loads only in Explorer. JavaScript translates selections into queries, checks applicability, counts distinct rules, groups matching variations under one ID and restores source order. It loads the rendered sections, updates the address and handles Back and Forward. Share the explorer URL for a selection or the rule URL for a citation. Pagefind returns matches. Our code turns them into a continuous document.</p>
+<p>The combined reader is about 380 lines of plain JavaScript, roughly 17 KB before compression. It loads only in Explorer. JavaScript translates selections into queries, checks applicability, counts distinct rules, groups matching variations under one ID and restores source order. It loads the rendered sections, updates the address and handles Back and Forward. Share the explorer URL for a selection or the rule URL for a citation. Pagefind returns matches. Our code turns them into a continuous document.</p>
 <h3 id="does-pagefind-understand-applicability">Does Pagefind understand applicability?<a class="headerlink" href="#does-pagefind-understand-applicability" title="Permanent link">&para;</a></h3>
 <p>Only after the build resolves it. <a href="https://px8.org/pagefind-test/rules/CPO-CSX-CPM/">CPO-CSX-CPM</a> says providers <strong>SHOULD</strong> maintain their package at least every three months for 20x A and <strong>MUST</strong> do so at least monthly for 20x B. Tagging the whole page with both classes and both obligations would make an A plus MUST search match incorrectly.</p>
 <p>We index each distinct version separately and keep certification type, class, path and audience together. A selection must match one valid combination. The exporter and reader carry that responsibility.</p>
@@ -9888,9 +9910,9 @@
 <h3 id="how-complex-is-the-build">How complex is the build?<a class="headerlink" href="#how-complex-is-the-build" title="Permanent link">&para;</a></h3>
 <p>There are several extra steps. The build runs the consolidated export and six provider profile exports, resolves other audiences, groups identical wording and supporting fields, generates Markdown and runs Zensical. It also builds Pagefind records, a reader catalog and one file of rendered sections per ruleset. These outputs must ship together.</p>
 <h3 id="could-we-reuse-the-templates">Could we reuse the templates?<a class="headerlink" href="#could-we-reuse-the-templates" title="Permanent link">&para;</a></h3>
-<p>Zensical supplies the page layout, navigation, headings, tables and disclosures. The full site's rule templates depend on its wider build context. A smaller Markdown generator handles the structured fields here. The reader reuses the actual HTML from those pages, so a wording or layout fix has one source.</p>
+<p>Zensical supplies the page layout, navigation, headings, tables, class tabs and disclosures. The full site's rule templates depend on its wider build context. A smaller Markdown generator handles the structured fields here. The reader reuses the actual HTML from those pages, so a wording or layout fix has one source.</p>
 <h3 id="will-it-stay-maintainable">Will it stay maintainable?<a class="headerlink" href="#will-it-stay-maintainable" title="Permanent link">&para;</a></h3>
-<p>Routine wording changes flow through the exporter. New fields, profile rules and renamed IDs still need review. The most fragile step is extracting sections from generated HTML. Check that every indexed variation still maps to one rendered section after theme upgrades.</p>
+<p>Routine wording changes flow through the exporter. New fields, profile rules and renamed IDs still need review. The most fragile step is extracting sections from generated HTML. After a theme upgrade, verify that each indexed version still maps to the right tab and that removing other tabs preserves shared content.</p>
 <h3 id="is-performance-acceptable">Is performance acceptable?<a class="headerlink" href="#is-performance-acceptable" title="Permanent link">&para;</a></h3>
 <p>The <a href="#measurement">hosted sample</a> suggests the reader is responsive enough for prototype review. Individual pages can display a rule without initializing the reader. Broad selections can still fetch many rulesets and create a long document. We have no real-phone benchmark for this rebuild. Measure time to readable text, filter changes and scroll responsiveness on slower connections before drawing a conclusion.</p>
 <h3 id="would-a-javascript-bundle-be-simpler">Would a JavaScript bundle be simpler?<a class="headerlink" href="#would-a-javascript-bundle-be-simpler" title="Permanent link">&para;</a></h3>
@@ -9904,6 +9926,9 @@
 <li>Test search tasks, keyboard use, screen readers, zoom, printing and long selections on physical phones.</li>
 <li>Version the pages and index together, verify cache updates and rehearse rollback.</li>
 </ul>
+<h2 id="what-goes-in-a-class-tab">What goes in a class tab?<a class="headerlink" href="#what-goes-in-a-class-tab" title="Permanent link">&para;</a></h2>
+<p>Where requirements vary, the page shows common material once. Each tab contains the fields that change for that class or group of classes. <a href="../rules/MKT-CSO-PMI/">Public Marketplace Information</a> has a shared statement. Its Class A tab lists 17 items and its other tab lists 20. Each list keeps its source order so you can read the full requirement without piecing together additions or exceptions.</p>
+<p>In Explorer, unrelated rules keep their own tab selection. Use the profile filter to apply a class across the whole selection. A filter that leaves only one version removes the tab bar for that rule. Opening its heading takes you to the same version on the standalone page.</p>
 <h2 id="screens">Screenshots<a class="headerlink" href="#screens" title="Permanent link">&para;</a></h2>
 <p>These screenshots come from the built v34 site in Chromium. Open an image for a closer look. The phone views use a 390 × 844 viewport.</p>
 <h3 id="desktop-rule-page">Desktop rule page<a class="headerlink" href="#desktop-rule-page" title="Permanent link">&para;</a></h3>
@@ -9953,13 +9978,13 @@
 </tr>
 </tbody>
 </table>
-<p>The build uses the draft's own subset resolution and class inheritance for other audiences. It keeps profile-independent responsibilities in the complete collection. Identical entries share one section only when the whole resolved entry agrees, including notes, timing and related material.</p>
+<p>The build uses the draft's own subset resolution and class inheritance for other audiences. It keeps profile-independent responsibilities in the complete collection. Classes share a version when the whole resolved entry agrees, including notes, timing and related material.</p>
 <h2 id="how-the-standalone-site-works">How the standalone site works<a class="headerlink" href="#how-the-standalone-site-works" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>Generate Markdown.</strong> <code>scripts/model.ts</code> reads the exports. <code>scripts/rule-page.ts</code> writes each version as a marked section of its rule. <code>scripts/build.ts</code> builds linked ruleset directories and native navigation in source order.</li>
+<li><strong>Generate Markdown.</strong> <code>scripts/model.ts</code> reads the exports. <code>scripts/rule-page.ts</code> compares the fields in those versions and writes native Markdown tabs for the differences. <code>scripts/build.ts</code> builds linked ruleset directories and native navigation in source order.</li>
 <li><strong>Publish HTML.</strong> Zensical supplies the theme, site search, links, sitemap and table of contents. The rule pages require no reader script. A normal page load on each navigation also keeps shareable URLs and browser history predictable.</li>
 <li><strong>Build the index.</strong> <code>scripts/records.ts</code> uses the <a href="https://pagefind.app/docs/node-api/">Pagefind Node API</a> to add one record per distinct version. Full text, term aliases, related IDs and facets are indexed separately from navigation. A catalog connects result IDs to the original display order.</li>
-<li><strong>Read together.</strong> <code>reader/reader.js</code> uses the <a href="https://pagefind.app/docs/js-api-filtering/">filter API</a> and matching version IDs. It groups results and loads the matching Zensical sections from files organized by ruleset. <a href="https://pagefind.app/docs/components/results/">Pagefind result templates</a> can customize a search hit. The extra code implements the relationship between hits, entire rule sections and profile-specific wording.</li>
+<li><strong>Read together.</strong> <code>reader/reader.js</code> uses the <a href="https://pagefind.app/docs/js-api-filtering/">filter API</a> and matching version IDs. It loads complete Zensical rule bodies by ruleset and removes panels that fall outside the selection. Unique radio groups keep the tabs independent when several pages appear together. <a href="https://pagefind.app/docs/components/results/">Pagefind result templates</a> can customize a search hit. The extra code implements the relationship between hits, entire rule sections and profile-specific wording.</li>
 </ol>
 <p>The header search finds pages across the site. Explorer searches the rules. The two indexes cost space, but this keeps the rule pages entirely native. Both ship as static assets. There is no search server, external runtime API or framework.</p>
 <h3 id="filter-semantics-and-links">Filter semantics and links<a class="headerlink" href="#filter-semantics-and-links" title="Permanent link">&para;</a></h3>
@@ -9974,21 +9999,21 @@ The phone view emulates a narrow screen on the same computer. These samples do n
 <caption>Explorer with the full collection open</caption>
 <thead><tr><th scope="col">Measure</th><th scope="col">1440 px</th><th scope="col">375 px</th></tr></thead>
 <tbody><tr><th scope="row">Rules displayed</th><td>251</td><td>251</td></tr>
-<tr><th scope="row">Initial transfer</th><td>2.7 MiB</td><td>2.7 MiB</td></tr>
-<tr><th scope="row">First usable links</th><td>128 ms</td><td>69 ms</td></tr>
-<tr><th scope="row">Filtering ready</th><td>464 ms</td><td>418 ms</td></tr>
-<tr><th scope="row">Search response</th><td>200 ms</td><td>199 ms</td></tr>
-<tr><th scope="row">JS heap in use</th><td>8.2 MiB</td><td>7.8 MiB</td></tr>
+<tr><th scope="row">Initial transfer</th><td>2.4 MiB</td><td>2.4 MiB</td></tr>
+<tr><th scope="row">First usable links</th><td>65 ms</td><td>81 ms</td></tr>
+<tr><th scope="row">Filtering ready</th><td>371 ms</td><td>319 ms</td></tr>
+<tr><th scope="row">Search response</th><td>185 ms</td><td>184 ms</td></tr>
+<tr><th scope="row">JS heap in use</th><td>6.8 MiB</td><td>6.9 MiB</td></tr>
 <tr><th scope="row">Horizontal overflow</th><td>No</td><td>No</td></tr></tbody>
 </table>
 <p>From navigation we measured the first frame with visible rule links and the moment all results and filters were ready.
 Initial transfer sums same-origin navigation and resource timings at that point, excluding worker-only requests.
 The heap covers JavaScript in the page. Searching for “trust center” includes the typing delay and ends when results update.</p>
-<p>Uncompressed build sizes were 34.0 MiB of HTML across the site
+<p>Uncompressed build sizes were 33.7 MiB of HTML across the site
 (145 KiB for Explorer),
 1019 KiB for the Pagefind directory,
-1.2 MiB for the reader catalog and sections, and
-665 KiB for all JavaScript, including Pagefind scripts already counted above.</p>
+1.0 MiB for the reader catalog and sections, and
+668 KiB for all JavaScript, including Pagefind scripts already counted above.</p>
 <h2 id="maintenance">Local review<a class="headerlink" href="#maintenance" title="Permanent link">&para;</a></h2>
 <p>Reading the <a href="../explorer/">published prototype</a> needs no download. For an optional reproduction, use the <a href="https://github.com/px8o/pagefind-test">source repository</a> with Python 3.15.3, Bun 1.5.0 and a Chromium installation. From the source root on macOS or Linux, run the following commands.</p>
 <div class="highlight"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv

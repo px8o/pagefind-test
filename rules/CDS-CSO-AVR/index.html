@@ -2315,23 +2315,6 @@
         
       
       
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  CDS-CSO-AVR · Availability Reporting
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
       <a href="././" class="md-nav__link md-nav__link--active">
         
   
@@ -2347,48 +2330,6 @@
   
 
       </a>
-      
-        
-
-
-<nav class="md-nav md-nav--secondary" aria-label="On this page">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      On this page
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#20x-a" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        20x A
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#20x-b-c-rev5-b-c-d" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        20x B, C · Rev5 B, C, D
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
       
     </li>
   
@@ -9204,11 +9145,6 @@
                       
                     
                     
-                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-                      <div class="md-sidebar-button__wrapper">
-                        <label class="md-sidebar-button" for="__toc"></label>
-                      </div>
-                    
                   
                   <div class="md-sidebar__inner">
                     
@@ -9220,36 +9156,6 @@
   
     
   
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      On this page
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#20x-a" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        20x A
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#20x-b-c-rev5-b-c-d" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        20x B, C · Rev5 B, C, D
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
   
 </nav>
                   </div>
@@ -9413,10 +9319,18 @@
 
 <h1 id="cds-cso-avr-availability-reporting">CDS-CSO-AVR · Availability Reporting<a class="headerlink" href="#cds-cso-avr-availability-reporting" title="Permanent link">&para;</a></h1>
 <p>Unofficial v34 draft · <a href="../../rulesets/CDS/">CDS-CSO</a> · <a href="../../explorer/?subset=CDS-CSO#CDS-CSO-AVR">Read in Explorer</a></p>
-<div data-force="SHOULD" data-variant="CDS-CSO-AVR-20x-A" id="CDS-CSO-AVR-20x-A">
-<h2 id="20x-a">20x A<a class="headerlink" href="#20x-a" title="Permanent link">&para;</a></h2>
-<p>Providers · Program</p>
+<div data-rule-body="CDS-CSO-AVR">
+<p class="rule-scope">Providers · 20x A, B, C (Program) · Rev5 B, C, D (Program and Agency)</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="CDS-CSO-AVR-20x-A" name="__tabbed_CDS-CSO-AVR" type="radio" /><input id="CDS-CSO-AVR-20x-B" name="__tabbed_CDS-CSO-AVR" type="radio" /><div class="tabbed-labels"><label for="CDS-CSO-AVR-20x-A">Class A</label><label for="CDS-CSO-AVR-20x-B">Classes B, C, D</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block" data-variant="CDS-CSO-AVR-20x-A" data-force="SHOULD">
 <p class="statement">Providers <strong>SHOULD</strong> maintain a web service, available to all necessary parties, that indicates current and historical availability of core services within the cloud service offering over at least the past 30 days, including availability incidents, in both human-readable and machine-readable formats; this service <strong>SHOULD</strong> be available even if the primary cloud service offering is unavailable.</p>
+</div>
+<div class="tabbed-block" data-variant="CDS-CSO-AVR-20x-B" data-force="MUST">
+<p class="statement">Providers <strong>MUST</strong> maintain a web service, available to all necessary parties, that indicates current and historical availability of core services within the cloud service offering over at least the past 30 days, including availability incidents, in both human-readable and machine-readable formats; this service <strong>MUST</strong> be available even if the primary cloud service offering is unavailable.</p>
+</div>
+</div>
+</div>
 <p><strong>Timeframe</strong> · 30 days</p>
 <p><strong>Designation</strong> · Directly Verifiable Rule · DVR</p>
 <details class="note">
@@ -9453,8 +9367,9 @@
 <li>In FedRAMP documentation, all references to trust centers indicate FedRAMP-compatible trust centers unless otherwise specified.</li>
 </ul>
 </details>
+<div data-calendar="20x">
 <details class="info">
-<summary>Effective dates</summary>
+<summary>20x effective dates</summary>
 <p><strong>20x ruleset dates</strong></p>
 <ul>
 <li>Obtain · 2026-07-04</li>
@@ -9462,67 +9377,12 @@
 <li>Default grace date · 2027-01-01</li>
 <li>Grace until next assessment · Yes</li>
 <li>Grace expires · 2028-02-01</li>
-</ul>
-</details>
-<details class="quote">
-<summary>Change history</summary>
-<ul>
-<li><strong>2026.06.24.01</strong> · Official launch of the FedRAMP Consolidated Rules for 2026.</li>
 </ul>
 </details>
 </div>
-<div data-force="MUST" data-variant="CDS-CSO-AVR-20x-B" id="CDS-CSO-AVR-20x-B">
-<h2 id="20x-b-c-rev5-b-c-d">20x B, C · Rev5 B, C, D<a class="headerlink" href="#20x-b-c-rev5-b-c-d" title="Permanent link">&para;</a></h2>
-<p>Providers · Program · 20x B, C<br />
-Providers · Program · Rev5 B, C, D<br />
-Providers · Agency · Rev5 B, C, D</p>
-<p class="statement">Providers <strong>MUST</strong> maintain a web service, available to all necessary parties, that indicates current and historical availability of core services within the cloud service offering over at least the past 30 days, including availability incidents, in both human-readable and machine-readable formats; this service <strong>MUST</strong> be available even if the primary cloud service offering is unavailable.</p>
-<p><strong>Timeframe</strong> · 30 days</p>
-<p><strong>Designation</strong> · Directly Verifiable Rule · DVR</p>
-<details class="note">
-<summary>Notes</summary>
-<ul>
-<li>This service may be separate from the trust center.</li>
-</ul>
-</details>
-<details class="question">
-<summary>Defined terms (5)</summary>
-<p><strong>All Necessary Parties</strong> · FRD-ANP</p>
-<p>All entities whose interests are affected directly by activity related to a specific cloud service offering in the context of FedRAMP Certifications. This always includes FedRAMP and any agency customer who is using the cloud service offering, but may include additional parties depending on agreements made by the cloud service provider (such as consultants or independent assessors). Potential agency customers or third-party cloud service providers should also be included in most cases but this is not a mandatory requirement under FedRAMP because the cloud service provider may choose who they wish to do business with.</p>
-<hr />
-<p><strong>Cloud Service Offering</strong> · FRD-CSO</p>
-<p>A specific, packaged cloud computing product or service supplied by a cloud service provider for use by customers, that is the subject of a FedRAMP Certification.</p>
-<p><strong>Also called</strong> · CSO, cloud service offerings</p>
-<ul>
-<li>The FedRAMP Minimum Assessment Scope defines the full scope of the cloud service offering from the perspective of a FedRAMP Certification.</li>
-</ul>
-<hr />
-<p><strong>Incident</strong> · FRD-INT</p>
-<p>Has the meaning given in 44 USC § 3552 (b)(2) which is "an occurrence that (A) actually or imminently jeopardizes, without lawful authority, the integrity, confidentiality, or availability of information or an information system; or (B) constitutes a violation or imminent threat of violation of law, security policies, security procedures, or acceptable use policies."</p>
-<p><strong>Also called</strong> · incidents</p>
-<p><a href="https://www.govinfo.gov/app/details/USCODE-2024-title44/USCODE-2024-title44-chap35-subchapII-sec3552">44 USC § 3552 (b)(2)</a></p>
-<hr />
-<p><strong>Machine-Readable</strong> · FRD-MRD</p>
-<p>Has the meaning from 44 U.S. Code § 3502 (18) which is "the term "machine-readable", when used with respect to data, means data in a format that can be easily processed by a computer without human intervention while ensuring no semantic meaning is lost"</p>
-<p><a href="https://www.govinfo.gov/app/details/USCODE-2023-title44/USCODE-2023-title44-chap35-subchapI-sec3502">44 U.S. Code § 3502 (18)</a></p>
-<hr />
-<p><strong>Trust Center</strong> · FRD-TRC</p>
-<p>A secure repository or service used by cloud service providers to store and share FedRAMP Certification Data. Trust centers are the complete and definitive source for FedRAMP Certification Data and must follow the FedRAMP Certification Data Sharing rules to be FedRAMP-compatible.</p>
-<p><strong>Also called</strong> · trust centers</p>
-<ul>
-<li>In FedRAMP documentation, all references to trust centers indicate FedRAMP-compatible trust centers unless otherwise specified.</li>
-</ul>
-</details>
+<div data-calendar="rev5">
 <details class="info">
-<summary>Effective dates</summary>
-<p><strong>20x ruleset dates</strong></p>
-<ul>
-<li>Obtain · 2026-07-04</li>
-<li>Maintain · 2027-01-01</li>
-<li>Default grace date · 2027-01-01</li>
-<li>Grace until next assessment · Yes</li>
-<li>Grace expires · 2028-02-01</li>
-</ul>
+<summary>Rev5 effective dates</summary>
 <p><strong>Rev5 ruleset dates</strong></p>
 <ul>
 <li>Obtain · 2027-01-01</li>
@@ -9531,6 +9391,7 @@ Providers · Agency · Rev5 B, C, D</p>
 <li>Grace until next assessment · No</li>
 </ul>
 </details>
+</div>
 <details class="quote">
 <summary>Change history</summary>
 <ul>
