@@ -11,8 +11,6 @@
     "browser": "node browser/explorer.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/merriweather": "6.0.2",
-    "@fontsource-variable/source-sans-3": "6.0.2",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "pagefind": "1.6.0"

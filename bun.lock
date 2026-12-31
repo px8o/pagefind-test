@@ -5,8 +5,6 @@
     "": {
       "name": "pagefind-test",
       "dependencies": {
-        "@fontsource-variable/merriweather": "6.0.2",
-        "@fontsource-variable/source-sans-3": "6.0.2",
         "ajv": "8.20.0",
         "ajv-formats": "3.0.1",
         "pagefind": "1.6.0",
@@ -19,9 +17,8 @@
     },
   },
   "packages": {
-    "@fontsource-variable/merriweather": ["@fontsource-variable/merriweather@6.0.2", "", {}, "sha512-WycNSPtWkG2W6FrhdmolhhfiZD7cO2/brRqAMINUHoJbUyZdE8WP1KHYNFhnYWp5+XrtT2rArblO3Uu/lnM84A=="],
 
-    "@fontsource-variable/source-sans-3": ["@fontsource-variable/source-sans-3@6.0.2", "", {}, "sha512-iDXBu4BtdOomzBoLqimF4Ihf5QSzYmwzLnMpaWSjwecH1WQbNrBhx8C9WsKsYo0Sbv5OMqqcIimmnebTbtf7Cw=="],
+
 
     "@pagefind/darwin-arm64": ["@pagefind/darwin-arm64@1.6.0", "", { "os": "darwin", "cpu": "arm64" }, "sha512-611gl64aqN12UcMyKPtZ8+vRWBKlJFSh2JgO8uScxa1Eyjo1dXz9r4wZuRno0yCUE/KN0FauEoKZ3KEwUYHCCg=="],
 

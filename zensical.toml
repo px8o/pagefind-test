@@ -1,19 +1,19 @@
 [project]
-site_name = "FedRAMP 2026 · Unofficial preview"
-site_description = "Explore the FedRAMP Consolidated Rules by certification profile, affected party, force and ruleset."
+site_name = "FedRAMP Rules · v34 draft"
+site_description = "Unofficial preview of the v34 working draft. Browse individual rules and read selected requirements together."
 site_url = "https://px8.org/pagefind-test/"
 docs_dir = "src"
 site_dir = "html"
-nav = [{ "Rules Explorer" = "explorer/index.md" }, { "About" = "about.md" }]
-extra_css = ["explorer.css"]
-extra_javascript = ["explorer.js"]
+# RULE_NAVIGATION
 
 [project.theme]
-custom_dir = "overrides"
-font = false
 language = "en"
-favicon = "book.svg"
-features = ["navigation.instant", "navigation.top"]
+font = false
+features = [
+  "navigation.tabs", "navigation.tabs.sticky", "navigation.indexes",
+  "navigation.path", "navigation.footer", "navigation.top",
+  "content.code.copy", "content.tooltips", "search.highlight", "toc.follow"
+]
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
@@ -27,10 +27,18 @@ scheme = "slate"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to light mode"
 
-[project.plugins.search]
-enabled = false
-
 [project.markdown_extensions]
-attr_list = {}
+abbr = {}
 admonition = {}
+attr_list = {}
+def_list = {}
+md_in_html = {}
 tables = {}
+
+[project.markdown_extensions.toc]
+permalink = true
+
+[project.markdown_extensions.pymdownx.details]
+[project.markdown_extensions.pymdownx.superfences]
+[project.markdown_extensions.pymdownx.tabbed]
+alternate_style = true

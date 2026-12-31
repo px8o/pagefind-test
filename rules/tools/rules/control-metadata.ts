@@ -1,22 +1,26 @@
 import type { RulesDocument } from "./types";
-import type { ConsistencyIssue } from "./consistency";
 
-const CLASSES = ["b", "c", "d"] as const;
+interface ControlMetadataIssue {
+  location: string;
+  message: string;
+}
+
+export const rev5Classes = ["b", "c", "d"] as const;
 const SOURCES = [
   { process: "FRC", id: "FRC-CSF-BSL", kind: "force" },
   { process: "IVV", id: "IVV-CSF-AIA", kind: "yearly" },
 ] as const;
 
 /** Source lists use AC-02 (01); CTL keys use AC-02-01. */
-export function normalizeRev5ControlId(value: string): string | null {
+function normalizeRev5ControlId(value: string): string | null {
   const match = /^([A-Z]{2}-\d{2})(?: \((\d{2})\))?$/.exec(value);
   return match ? `${match[1]}${match[2] ? `-${match[2]}` : ""}` : null;
 }
 
 export function collectControlMetadataIssues(
   document: RulesDocument,
-): ConsistencyIssue[] {
-  const issues: ConsistencyIssue[] = [];
+): ControlMetadataIssue[] {
+  const issues: ControlMetadataIssue[] = [];
   // CTL is optional in small documents. Source-bearing documents must include
   // all referenced controls even if CTL was accidentally deleted.
   if (
@@ -28,7 +32,7 @@ export function collectControlMetadataIssues(
   for (const source of SOURCES) {
     const sourcePath = `FRR.${source.process}.data.rev5.CSF.${source.id}`;
     const rule = document.FRR?.[source.process]?.data?.rev5?.CSF?.[source.id];
-    for (const cls of CLASSES) {
+    for (const cls of rev5Classes) {
       const listPath = `${sourcePath}.varies_by_class.${cls}.rev5_controls_list`;
       const list = rule?.varies_by_class?.[cls]?.rev5_controls_list;
       if (!list || typeof list !== "object" || Array.isArray(list)) {

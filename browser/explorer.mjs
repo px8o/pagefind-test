@@ -1,37 +1,56 @@
-// Run after building and starting the preview server. All browser requests stay on that origin.
+// Exercise the built site at its Pages mount. Keep every request on the preview origin.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
 
-const base = process.argv[2] ?? "http://127.0.0.1:4178/pagefind-test/";
-const explorer = new URL("explorer/", base.endsWith("/") ? base : base + "/");
-const root = new URL("../", import.meta.url);
-const source = JSON.parse(readFileSync(new URL("rules/fedramp-consolidated-rules.json", root)));
+const mount = process.argv[2] ?? "http://127.0.0.1:4178/pagefind-test/";
+const site = new URL(mount.endsWith("/") ? mount : mount + "/");
+const explorer = new URL("explorer/", site);
+const json = (path) => JSON.parse(readFileSync(new URL("../" + path, import.meta.url), "utf8"));
+const source = json("rules/fedramp-consolidated-rules.json");
 const entries = ({ FRR }) =>
   Object.values(FRR).flatMap(({ data }) =>
     Object.values(data).flatMap((bucket) => Object.values(bucket).flatMap(Object.entries)),
   );
-const allRules = entries(source);
 const ids = (rows) => rows.map(([id]) => id).sort();
+const all = entries(source);
+const rules = new Map(all);
+const profiles = Object.entries(source.info.meta.profiles).flatMap(([type, classes]) =>
+  classes.map((key) => {
+    const grade = key.toUpperCase();
+    const name = type + "-" + grade;
+    return {
+      name,
+      query: { type, class: grade, affects: "Providers" },
+      rows: entries(json("output/" + name + ".json")),
+    };
+  }),
+);
+const forces = new Set(profiles.flatMap(({ rows }) => rows.map(([, rule]) => rule.force)));
+const article = "#results article[data-rule]";
+const ready = "#reader[data-ready]";
+const oldId = "CDS-CSO-PUB";
+const currentId = "MKT-CSO-PMI";
+const target = "CDS-CSO-UTC";
 const normalize = (text) => text.replace(/\s+/g, " ").trim();
-const pick = (name, value) => `#filters input[name="${name}"][value="${value}"]`;
-const articles = "article[data-rule]";
-const ready = "#explorer[data-ready]";
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+const errors = [];
 
 async function openPage(options = {}) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, ...options });
-  page.setDefaultTimeout(10000);
-  await page.route("**/*", (route) => {
-    const url = new URL(route.request().url());
-    return url.origin === explorer.origin ? route.continue() : route.abort();
-  });
+  page.setDefaultTimeout(15000);
+  await page.route("**/*", (route) =>
+    new URL(route.request().url()).origin === site.origin ? route.continue() : route.abort(),
+  );
   return page;
 }
 
-async function visibleIds(page) {
-  return page.locator(articles + ":visible").evaluateAll((rows) => rows.map((r) => r.id).sort());
+async function visit(page, query = {}, hash = "") {
+  const url = new URL(explorer);
+  url.search = new URLSearchParams(query).toString();
+  url.hash = hash;
+  await page.goto(url.href, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(ready);
 }
 
 async function reveal(page, selector) {
@@ -42,265 +61,198 @@ async function reveal(page, selector) {
   return field;
 }
 
-async function desktop() {
-  const page = await openPage();
-  const errors = [];
-  const requests = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("request", (request) => requests.push(new URL(request.url()).pathname));
-  const visit = async (suffix = "") => {
-    await page.goto(explorer.href + suffix);
+async function matches(page) {
+  await page.waitForSelector(ready);
+  return page.locator(article + ":visible").evaluateAll((els) => els.map((el) => el.id).sort());
+}
+
+async function checkWidth(page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  assert(overflow <= 1, page.url() + " overflows horizontally by " + overflow + "px");
+}
+
+async function checkProfiles(page) {
+  // Compare the actual reader with the working fork's exports, independent of the Pagefind index.
+  for (const { name, query, rows } of profiles) {
+    await visit(page, query);
+    assert.deepEqual(await matches(page), ids(rows), name);
+    const rendered = new Map(
+      await page.locator(article).evaluateAll((els) =>
+        els.map((el) => [
+          el.id,
+          [...el.querySelectorAll("[data-variant]")].map((v) => ({
+            force: v.dataset.force,
+            visible: v.getClientRects().length > 0,
+            text: v.textContent,
+          })),
+        ]),
+      ),
+    );
+    for (const [id, rule] of rows) {
+      const label = name + " " + id;
+      const variants = rendered.get(id);
+      assert.equal(variants.length, 1, label + " has one applicable variant");
+      assert(variants[0].visible, label + " is readable");
+      assert.equal(variants[0].force, rule.force, label + " force");
+      assert(normalize(variants[0].text).includes(normalize(rule.statement)), label + " statement");
+    }
+    // Include empty intersections, which are easy to get wrong with flat, per-page facets.
+    for (const force of forces) {
+      await visit(page, { ...query, force });
+      const expected = rows.filter(([, rule]) => rule.force === force);
+      assert.deepEqual(await matches(page), ids(expected), name + " " + force);
+      assert.deepEqual(
+        await page.locator(article + " [data-variant]").evaluateAll((els) => els.map((el) => el.dataset.force)),
+        expected.map(() => force),
+        name + " shows only " + force + " variants",
+      );
+    }
+    console.log(name + " verified " + rows.length + " rules and " + forces.size + " force intersections");
+  }
+}
+
+async function interactions(page) {
+  const waitForParam = async (key, value) => {
+    await page.waitForURL((url) => url.searchParams.get(key) === value);
     await page.waitForSelector(ready);
   };
-  const wait = (key, value) => page.waitForURL((url) => url.searchParams.get(key) === value);
-  const check = async (name, value) => {
-    await (await reveal(page, pick(name, value))).check();
-    await page.waitForURL((url) => url.searchParams.getAll(name).includes(value));
+  const tick = async (name, value) => {
+    const field = await reveal(page, '#filters input[name="' + name + '"][value="' + value + '"]');
+    await field.check();
+    await waitForParam(name, value);
   };
-  const clear = async () => {
-    await page.locator("#clear-all").click();
-    await page.waitForURL((url) => !url.search);
-    assert.deepEqual(await visibleIds(page), ids(allRules));
+  const search = async (q) => {
+    await page.locator("#rule-search").fill(q);
+    await waitForParam("q", q);
   };
-  const search = async (text) => {
-    await page.locator("#rule-search").fill(text);
-    await wait("q", text || null);
-  };
+  const requests = [];
+  page.on("request", (request) => requests.push(new URL(request.url()).pathname));
+  await visit(page);
+  assert.deepEqual(await matches(page), ids(all));
+  assert(requests.some((p) => p.endsWith("/pagefind-entry.json")), "Pagefind loaded its index");
+  await checkWidth(page);
 
-  await visit();
-  assert.deepEqual(await visibleIds(page), ids(allRules));
-  assert(
-    requests.some((path) => path.endsWith("/pagefind-entry.json")),
-    "Real Pagefind index loaded",
-  );
-
-  // Re-export independently. For every class, compare IDs, displayed force and full statement,
-  // then repeat the membership check with each force to catch cross-variation matches.
-  for (const [type, classes] of Object.entries(source.info.meta.profiles)) {
-    for (const key of classes) {
-      const grade = key.toUpperCase();
-      const profile = `${type}-${grade}`;
-      const expected = entries(
-        JSON.parse(execFileSync("bun", ["rules/tools/export-profile.ts", type, grade], { cwd: root })),
-      );
-      await (await reveal(page, "#provider-profile")).selectOption(profile);
-      await wait("class", grade);
-      await wait("type", type);
-      await wait("affects", "Providers");
-      assert(await page.locator("[data-framework]").evaluateAll((blocks, type) =>
-        blocks.every(el => el.hidden === (type !== el.dataset.framework)), type));
-      const rows = await page
-        .locator(articles + ":visible")
-        .evaluateAll((els) =>
-          els.map((el) => [
-            el.id,
-            [...el.querySelectorAll("[data-variant]")]
-              .filter((v) => v.getClientRects().length)
-              .map((v) => ({ force: v.dataset.force, text: v.querySelector(".statement").innerText })),
-          ]),
-        );
-      assert.deepEqual(ids(rows), ids(expected), profile);
-      assert.equal(parseInt(await page.locator("#result-count").innerText()), rows.length);
-      const rendered = new Map(rows);
-      for (const [id, rule] of expected) {
-        const [variant, ...others] = rendered.get(id);
-        assert.equal(others.length, 0, `${profile} ${id} duplication`);
-        assert.equal(variant?.force, rule.force, `${profile} ${id} force`);
-        assert.equal(normalize(variant.text), normalize(rule.statement), `${profile} ${id} statement`);
-      }
-      for (const force of new Set(expected.map(([, rule]) => rule.force))) {
-        await check("force", force);
-        assert.deepEqual(
-          await visibleIds(page),
-          ids(expected.filter(([, rule]) => rule.force === force)),
-          `${profile} ${force}`,
-        );
-        await page.locator(pick("force", force)).uncheck();
-        await wait("force", null);
-      }
-      console.log(`${profile} verified ${rows.length} rules`);
-      await clear();
-    }
-  }
-
-  // The requested UTC and PSM regressions are also covered above, including excluded classes.
-  const target = "CDS-CSO-UTC";
-  const [set, subset] = target.split("-");
-  await page.locator("#provider-profile").selectOption("20x-B");
-  await wait("class", "B");
-  assert(await page.locator(pick("class", "D")).isDisabled(), "Class D unavailable with 20x");
-  await check("ruleset", set);
-  await check("subset", `${set}-${subset}`);
-  assert(
-    await page
-      .locator('#filters input[name="subset"]:enabled')
-      .evaluateAll((options, prefix) => options.every((box) => box.value.startsWith(prefix)), set + "-"),
-  );
-  await check("force", "MUST");
-  await search(target);
-  assert.deepEqual(await visibleIds(page), [target]);
-  assert.equal(await page.locator("section.ruleset:visible").count(), 1);
-  assert.equal(await page.locator("section.subset:visible").count(), 1);
-  await page.locator("#expand").click();
-  assert(await page.locator("#" + target + " details.support[open]:visible").isVisible());
-  await page.locator("#expand").click();
-  await page.locator('#remove-filters button[data-key="force"]').click();
-  await wait("force", null);
-  assert.equal(await page.locator("#rule-search").inputValue(), target);
-  await search("");
-  assert.equal(new URL(page.url()).searchParams.get("ruleset"), set);
-  const bookmark = new URL(page.url()).search;
-  const filtered = await visibleIds(page);
-  assert(filtered.includes("CDS-CSO-PSM"));
-  await clear();
-  await visit(bookmark + "#" + target);
-  assert.deepEqual(await visibleIds(page), filtered);
-  await page.waitForFunction((id) => {
-    const rect = document.getElementById(id).getBoundingClientRect();
-    return rect.top < innerHeight && rect.bottom > 0;
-  }, target);
-  await page.reload();
-  await page.waitForSelector(ready);
-  assert.deepEqual(await visibleIds(page), filtered);
-  await clear();
-
-  for (const prefix of ["CDS-CSO", "CDS-CSO-U", "VDR"]) {
-    await search(prefix);
-    assert.deepEqual(
-      await visibleIds(page),
-      ids(allRules.filter(([id]) => id.startsWith(prefix))),
-      prefix,
-    );
-  }
-  for (const term of [
-    "trust center",
-    '"trust center"',
-    "incident reporting",
-    "machine-readable",
-    "vulnerability",
-    "independent assessment",
-  ]) {
-    await search(term);
-    const matches = await visibleIds(page);
-    assert(matches.length && matches.length < allRules.length, term);
-  }
-  await search("xyzzynotaword");
-  await page.waitForSelector("#no-results");
-  assert.deepEqual(await visibleIds(page), []);
-  await clear();
-
-  const pathCount = Number(await page.locator(pick("path", "Agency") + " ~ small").textContent());
-  await check("path", "Agency");
-  assert.equal((await visibleIds(page)).length, pathCount);
-  assert(
-    await page
-      .locator("[data-variant]:visible .conditions")
-      .evaluateAll((els) => els.length > 0 && els.every((el) => el.innerText.includes("Agency"))),
-  );
-  await clear();
-  await visit("?type=20x&class=D");
-  await page.waitForSelector("#no-results");
-  assert.deepEqual(await visibleIds(page), [], "Flat type and class values would incorrectly match");
-  await visit("?affects=Agencies#" + target);
-  assert(await page.locator("#" + target).isVisible(), "Conflicting filters cannot hide a permalink");
-  await visit("?class=outdated");
-  assert.deepEqual(await visibleIds(page), ids(allRules));
-  await check("affects", "Assessors");
-  const assessors = allRules.filter(([, rule]) => rule.affects.includes("Assessors"));
-  assert.deepEqual(await visibleIds(page), ids(assessors));
-  await check("affects", "Agencies");
-  const combined = allRules.filter(([, rule]) =>
-    rule.affects.some((party) => ["Agencies", "Assessors"].includes(party)),
-  );
-  assert.deepEqual(await visibleIds(page), ids(combined));
+  const profile = profiles.find((p) => p.name === "20x-A");
+  await (await reveal(page, "#provider-profile")).selectOption(profile.name);
+  for (const [key, value] of Object.entries(profile.query)) await waitForParam(key, value);
+  assert.deepEqual(await matches(page), ids(profile.rows));
+  await tick("force", "MAY");
+  const may = ids(profile.rows.filter(([, rule]) => rule.force === "MAY"));
+  assert.deepEqual(await matches(page), may);
   await page.goBack();
-  const countIs = (n) => parseInt(document.querySelector("#result-count")?.textContent) === n;
-  await page.waitForFunction(countIs, assessors.length);
-  assert.deepEqual(await visibleIds(page), ids(assessors));
+  await waitForParam("force", null);
+  assert.deepEqual(await matches(page), ids(profile.rows));
   await page.goForward();
-  await page.waitForFunction(countIs, combined.length);
-  assert.deepEqual(await visibleIds(page), ids(combined));
-  await clear();
+  await waitForParam("force", "MAY");
+  assert.deepEqual(await matches(page), may);
 
-  for (const scheme of ["slate", "default"]) {
-    for (
-      let i = 0;
-      i < 3 && (await page.locator("body").getAttribute("data-md-color-scheme")) !== scheme;
-      i++
-    ) {
-      await page.locator('[data-md-component="palette"] label:visible').first().click();
-    }
-    assert.equal(await page.locator("body").getAttribute("data-md-color-scheme"), scheme);
+  await tick("ruleset", "CDS");
+  await tick("subset", "CDS-CSO");
+  assert.deepEqual(await matches(page), may.filter((id) => id.startsWith("CDS-CSO-")));
+  await search(target);
+  assert.deepEqual(await matches(page), [target]);
+  await page.reload();
+  assert.deepEqual(await matches(page), [target]);
+  assert.equal(await page.locator("#rule-search").inputValue(), target);
+  await (await reveal(page, "#clear-all")).click();
+  await page.waitForURL((url) => !url.search);
+  assert.deepEqual(await matches(page), ids(all));
+
+  await search("trust center");
+  const fullText = await matches(page);
+  assert(fullText.includes(target) && fullText.length > 1 && fullText.length < all.length);
+  await search("xyzzynotaword");
+  assert.deepEqual(await matches(page), []);
+  await search(oldId);
+  assert.deepEqual(await matches(page), [currentId]);
+  await visit(page, {}, oldId);
+  await page.waitForFunction((id) => {
+    const rect = document.getElementById(id)?.getBoundingClientRect();
+    return rect && rect.top < innerHeight && rect.bottom > 0;
+  }, currentId);
+
+  const agencyRule = { q: "FRC-APS-ATO", type: "rev5" };
+  await visit(page, { ...agencyRule, path: "Agency" });
+  assert.deepEqual(await matches(page), [agencyRule.q]);
+  await visit(page, { ...agencyRule, path: "Program" });
+  assert.deepEqual(await matches(page), []);
+  await visit(page, { q: target, type: "20x", path: "Agency" });
+  assert.deepEqual(await matches(page), [], "20x cannot borrow a Rev5 path");
+  await page.goto(new URL("rules/" + oldId + "/", site).href);
+  await page.waitForURL((url) => url.pathname === site.pathname + "rules/" + currentId + "/");
+  assert((await page.title()).includes(currentId));
+}
+
+async function fallback(javaScriptEnabled) {
+  const page = await openPage({ javaScriptEnabled });
+  const ruleLink = 'a[href*="rules/' + target + '/"]';
+  if (javaScriptEnabled) {
+    await page.route("**/pagefind-entry.json*", (route) => route.abort());
+  } else {
+    await page.goto(site.href);
+    await page.locator("main article " + ruleLink).first().waitFor();
+    await page.goto(new URL("rulesets/CDS/", site).href);
+    await page.locator("main article " + ruleLink).first().click();
+    assert((await page.title()).includes(target));
+    const heading = await page.locator("main h1").first().textContent();
+    assert(heading.includes(target) && heading.includes(rules.get(target).name));
+    const body = normalize(await page.locator("main").textContent());
+    assert(body.includes(normalize(rules.get(target).statement)));
+    assert(body.includes(normalize(rules.get(target).varies_by_class.a.statement)));
   }
-  await page.evaluate(() => {
-    window.sameDocument = true;
-  });
-  await page.locator('a[href$="about/"]:visible').first().click();
-  await page.waitForSelector("#explorer", { state: "detached" });
-  await page.locator('a[href$="explorer/"]:visible').first().click();
-  await page.waitForSelector(ready);
-  assert(await page.evaluate(() => window.sameDocument), "Zensical navigation stayed in one document");
-  await search("CDS-CSO-PSM");
-  assert((await visibleIds(page)).includes("CDS-CSO-PSM"));
-  assert.deepEqual(errors, []);
-  assert(!requests.some((path) => path.endsWith(".pf_fragment")), "No fragment downloads needed");
+  const failure = javaScriptEnabled && page.waitForEvent("requestfailed", (request) =>
+    request.url().includes("/pagefind-entry.json"),
+  );
+  await page.goto(explorer.href);
+  if (failure) await failure;
+  await page.locator("#directory " + ruleLink).first().waitFor();
   await page.close();
 }
 
 async function mobile() {
   const page = await openPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
-  await page.goto(explorer.href);
-  await page.waitForSelector(ready);
+  page.on("pageerror", (error) => errors.push(error.message));
+  await visit(page);
   const toggle = page.locator("#filters > summary");
-  await toggle.focus();
-  await page.keyboard.press("Enter");
-  const profile = page.locator("#provider-profile");
-  await profile.waitFor();
-  for (let i = 0; i < 10 && !(await profile.evaluate((el) => el.matches(":focus"))); i++)
-    await page.keyboard.press("Tab");
-  assert(await profile.evaluate((el) => el.matches(":focus")));
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
-  await page.waitForURL((url) => url.searchParams.has("class"));
-  await toggle.press("Space");
-  assert(!(await profile.isVisible()));
-  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.getByRole("link", { name: "Docs – project documentation" }).click();
-  const jumps = page.getByRole("navigation", { name: "Quick links" });
-  await jumps.getByRole("link", { name: "Screenshots" }).click();
-  const captures = await page.locator("#screens img").all();
-  assert.equal(captures.length, 5);
-  for (const image of captures) {
+  const isOpen = () => page.locator("#filters").evaluate((el) => el.open);
+  if (!(await isOpen())) await toggle.press("Enter");
+  assert(await isOpen());
+  await (await reveal(page, "#provider-profile")).selectOption("rev5-D");
+  await page.waitForURL((url) => url.searchParams.get("class") === "D");
+  assert.deepEqual(await matches(page), ids(profiles.find((p) => p.name === "rev5-D").rows));
+  await checkWidth(page);
+  if (await isOpen()) await toggle.press("Space");
+  assert(!(await isOpen()));
+  await checkWidth(page);
+
+  await page.goto(new URL("rules/" + currentId + "/", site).href);
+  await checkWidth(page);
+  await page.goto(new URL("documentation/", site).href);
+  for (const anchor of ["evaluation", "screens", "maintenance"]) {
+    await page.locator("main #" + anchor).waitFor();
+  }
+  const images = await page.locator("main article img").all();
+  assert(images.length >= 2, "Desktop and mobile screenshots");
+  for (const image of images) {
     await image.scrollIntoViewIfNeeded();
     await image.evaluate((node) => node.decode());
     assert(await image.evaluate((node) => node.naturalWidth > 0 && node.clientWidth <= innerWidth));
   }
-  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await jumps.getByRole("link", { name: "Local review" }).click();
-  await page.waitForURL(/#maintenance$/);
-  await jumps.getByRole("link", { name: "Evaluation" }).click();
-  await page.waitForURL(/#evaluation$/);
-  assert.equal(await page.locator("#evaluation h3").count(), 10);
-  await page.close();
-}
-
-async function fallback(javaScriptEnabled) {
-  const page = await openPage({ javaScriptEnabled });
-  if (javaScriptEnabled) await page.route("**/pagefind-entry.json*", (route) => route.abort());
-  await page.goto(explorer.href);
-  if (javaScriptEnabled) await page.waitForSelector("#search-error");
-  assert.deepEqual(await visibleIds(page), ids(allRules));
+  await checkWidth(page);
   await page.close();
 }
 
 try {
-  await desktop();
+  const desktop = await openPage();
+  desktop.on("pageerror", (error) => errors.push(error.message));
+  await interactions(desktop);
+  await checkProfiles(desktop);
+  await desktop.close();
   await mobile();
   await fallback(false);
   await fallback(true);
-  console.log(
-    "Passed search, facets, links, history, instant navigation, themes, mobile keyboard and static fallbacks",
-  );
+  assert.deepEqual(errors, []);
+  console.log("Verified static pages, aliases, profiles, search, history, mobile, docs and fallbacks");
 } finally {
   await browser.close();
 }

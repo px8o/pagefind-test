@@ -1,0 +1,241 @@
+import type { Model, Rule, Scope, Variant } from "./model";
+import type {
+  EffectiveDates,
+  EffectiveEntry,
+  FrrDocumentInfo,
+  RuleNotification,
+  TimeframeType,
+} from "../rules/tools/rules/types";
+
+// The v34 JSON contains administrative_actions in addition to the upstream types.
+type Entry = Variant["entry"] & { administrative_actions?: string[] };
+type WriteText = (source: string) => string;
+type Index = Model["document"]["info"]["enriched"]["index"];
+const typeName = (type: string) => (type === "rev5" ? "Rev5" : type);
+const unique = (values: string[]) => [...new Set(values)];
+const paragraphs = (parts: (string | undefined)[]) => parts.filter(Boolean).join("\n\n");
+
+// Source strings are data, not arbitrary Markdown. Preserve the limited inline
+// emphasis and HTTPS links used by the rules, and link only real FRR targets.
+function plain(value: string) {
+  return value.replace(/[\r\n]+/g, " ").replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("|", "&#124;")
+    .replace(/([\\`*_[\]{}])/g, "\\$1");
+}
+
+function link(label: string, url?: string) {
+  return url && /^https:\/\/[^\s<>"\\]+$/i.test(url)
+    ? `[${plain(label)}](${url.replaceAll("(", "%28").replaceAll(")", "%29")})`
+    : plain(label);
+}
+
+function writer(index: Index, self: string): WriteText {
+  return (source) => {
+    const token = /\[([^\]\n]+)\]\((https:\/\/[^)\s]+)\)|\*\*([^*\n]+)\*\*|\b_([^_\n]+)_\b|\b(?:[A-Z][A-Z0-9]+(?:-[A-Z0-9]+){2,}|MUST(?: NOT)?|SHOULD(?: NOT)?|MAY)\b/g;
+    let out = "", cursor = 0;
+    for (const match of source.matchAll(token)) {
+      const [word, label, url, strong, emphasis] = match;
+      out += plain(source.slice(cursor, match.index));
+      if (label) out += link(label, url);
+      else if (strong) out += `**${plain(strong)}**`;
+      else if (emphasis) out += `_${plain(emphasis)}_`;
+      else if (!word.includes("-")) out += `**${word}**`;
+      else if (word !== self && index[word]?.kind === "FRR") out += `[${word}](../${word}/index.md)`;
+      else out += word;
+      cursor = match.index + word.length;
+    }
+    return out + plain(source.slice(cursor));
+  };
+}
+
+function details(title: string, body: string, kind = "info") {
+  if (!body) return "";
+  return `??? ${kind} "${title}"\n\n` + body.split("\n").map((line) => line ? "    " + line : "").join("\n");
+}
+
+function list(items: string[] | undefined, write: WriteText, numbered = false) {
+  return items?.map((item, i) => `${numbered ? i + 1 + "." : "-"} ${write(item)}`).join("\n") ?? "";
+}
+
+function duration(value: number, unit: TimeframeType) {
+  const units = unit === "bizdays" ? "business days" : unit;
+  return value + " " + (value === 1 ? units.replace(/s$/, "") : units);
+}
+
+function timeframes(entry: Entry) {
+  const { timeframe_num: n, timeframe_type: unit, timeframe_num_min: min, timeframe_num_max: max } = entry;
+  const parts: string[] = [];
+  if (unit && n != null) parts.push("**Timeframe** · " + duration(n, unit));
+  if (unit && min != null && max != null) parts.push(`**Timeframe** · ${min}–${duration(max, unit)}`);
+  if (entry.pain_timeframes) {
+    const rows = ["| PAIN | Activity | Timeframe |", "| --- | --- | --- |"];
+    for (const [level, activities] of Object.entries(entry.pain_timeframes)) {
+      for (const value of Object.values(activities)) {
+        rows.push(`| N${level} | ${plain(value.description)} | ${duration(value.timeframe_num, value.timeframe_type)} |`);
+      }
+    }
+    parts.push(rows.join("\n"));
+  }
+  return paragraphs(parts);
+}
+
+function dates(d: EffectiveDates) {
+  return [
+    `- Obtain · ${d.obtain}`,
+    `- Maintain · ${d.maintain}`,
+    `- Default grace date · ${d.grace.default}`,
+    `- Grace until next assessment · ${d.grace.until_next_assessment ? "Yes" : "No"}`,
+    ...(d.grace.expires ? [`- Grace expires · ${d.grace.expires}`] : []),
+  ].join("\n");
+}
+
+function schedule(info: FrrDocumentInfo, entry: Entry, v: Variant, write: WriteText) {
+  const parts: string[] = [], warnings: string[] = [];
+  const add = (label: string, effective?: EffectiveEntry) => {
+    if (!effective) return;
+    if (effective.warnings) warnings.push(...effective.warnings.map(write));
+    const content = paragraphs([
+      effective.date && dates(effective.date),
+      list(effective.comments, write),
+      effective.signup_url && link("Sign up", effective.signup_url),
+    ]);
+    if (content) parts.push(`**${label}**\n\n${content}`);
+  };
+  if (entry.effective_date) add("Rule dates", { date: entry.effective_date });
+  if (info.effective) add("Ruleset dates", info.effective);
+  else for (const type of unique(v.scopes.map((s) => s.type))) {
+    if (type === "20x" || type === "rev5") add(typeName(type) + " ruleset dates", info[type]?.effective);
+  }
+  return paragraphs([...warnings, details("Effective dates", paragraphs(parts))]);
+}
+
+function notification(n: RuleNotification, write: WriteText) {
+  const label = `**${plain(n.party)}** · ${plain(n.method)}${n.optional ? " (optional)" : ""}`;
+  let target = write(n.name);
+  if (n.url || n.target.startsWith("https://")) target = link(n.name, n.url ?? n.target);
+  else if (n.method === "email" && /^[\w.+-]+@[\w.-]+$/.test(n.target)) {
+    target = `[${plain(n.name)}](mailto:${n.target})`;
+  } else if (n.name !== n.target) target += ` (${write(n.target)})`;
+  return paragraphs([`${label} · ${target}`, list(n.notes, write)]);
+}
+
+function supporting(entry: Entry, write: WriteText, index: Index, self: string) {
+  const sections: string[] = [];
+  for (const [type, items] of Object.entries(entry.artifacts ?? {})) {
+    const title = type === "all" ? "Artifacts" : typeName(type) + " artifacts";
+    sections.push(`**${title}**\n\n${list(items, write)}`);
+  }
+  if (entry.schema) sections.push("**JSON schema** · " + link(entry.schema.name, entry.schema.url));
+  if (entry.reference) sections.push("**Reference** · " + link(entry.reference, entry.reference_url));
+  if (entry.controls?.length) {
+    const mapped = index[self]?.controls;
+    if (mapped?.length) sections.push("**Mapped controls** · " + mapped.map(plain).join(", "));
+    sections.push("**OSCAL identifiers** · " + entry.controls.map(plain).join(", "));
+  }
+  if (entry.examples) {
+    for (const example of entry.examples) {
+      sections.push(paragraphs([
+        "**" + plain(example.id) + "**",
+        "**Key tests**",
+        list(example.key_tests, write),
+        "**Examples**",
+        list(example.examples, write),
+      ]));
+    }
+  }
+  const contents = [
+    entry.artifacts && "artifacts",
+    entry.schema && "JSON schema",
+    entry.reference && "reference",
+    entry.controls?.length && "controls",
+    entry.examples?.length && "examples",
+  ].filter(Boolean).join(", ");
+  return details(contents.replace(/^./, c => c.toUpperCase()), paragraphs(sections), "example");
+}
+
+function definitions(ids: string[], document: Model["document"], write: WriteText, index: Index) {
+  const bodies = ids.map((id) => {
+    const bucket = index[id]?.path.split("/")[3];
+    const d = (bucket === "all" || bucket === "20x" || bucket === "rev5")
+      ? document.FRD.data[bucket]?.[id] : undefined;
+    if (!d) throw Error("Missing enriched definition " + id);
+    const aliases = unique([...(d.acronym ? [d.acronym] : []), ...d.alts])
+      .filter((s) => s.toLowerCase() !== d.term.toLowerCase());
+    return paragraphs([
+      `**${plain(d.term)}** · ${plain(id)}`,
+      write(d.definition),
+      aliases.length ? "**Also called** · " + aliases.map(plain).join(", ") : "",
+      list(d.notes, write),
+      d.reference && link(d.reference, d.reference_url ?? d.referenceurl),
+    ]);
+  });
+  return details(`Defined terms (${bodies.length})`, bodies.join("\n\n---\n\n"), "question");
+}
+
+// Keep path, party and framework paired. Combining labels independently would
+// incorrectly suggest, for example, that every pathway supports every class.
+function applicability(scopes: Scope[]) {
+  const routes = new Map<string, string[]>(), classes = new Map<string, string[]>();
+  for (const s of scopes) {
+    const type = typeName(s.type);
+    const key = [s.party, s.path, type].filter(Boolean).join(" · ");
+    if (!routes.has(key)) routes.set(key, []);
+    if (s.grade) {
+      routes.get(key)!.push(s.grade);
+      if (!classes.has(type)) classes.set(type, []);
+      classes.get(type)!.push(s.grade);
+    }
+  }
+  const label = (route: string, grades: string[]) =>
+    plain(route) + (grades.length ? " " + unique(grades).sort().join(", ") : "");
+  const heading = [...classes].map(([type, grades]) => label(type, grades)).join(" · ");
+  const audiences = unique(scopes.map((s) => [s.party, s.path].filter(Boolean).join(" · ")));
+  return {
+    heading: heading || "Profile-independent responsibility",
+    routes: audiences.length === 1
+      ? plain(audiences[0]!)
+      : [...routes].map(([key, grades]) => label(key, grades)).join("  \n"),
+  };
+}
+
+/** Native Markdown on the permanent page is also the source of the combined reader. */
+export function ruleBody(rule: Rule, document: Model["document"]): string {
+  const index: Index = document.info.enriched.index;
+  const info = document.FRR[rule.set]!.info;
+  const write = writer(index, rule.id);
+  return rule.variants.map((v) => {
+    const e: Entry = v.entry;
+    const { heading, routes } = applicability(v.scopes);
+    const related = (e.enriched?.related ?? []).map((id) =>
+      `- ${write(id)} · ${plain(index[id]?.name ?? id)}`);
+    const changes = e.updated.map((item) =>
+      `- **${plain(item.version)}** · ${write(item.comment)}${item.issue ? " · " + link("Source issue", item.issue) : ""}`);
+    const controls = Object.entries(e.rev5_controls_list ?? {}).map(([family, ids]) =>
+      `- **${plain(family)}** · ${ids.map(plain).join(", ")}`);
+    const designation = e.designation && index["FRD-" + e.designation]?.name;
+    const actions = e.administrative_actions ?? e.corrective_actions;
+    return paragraphs([
+      `<div markdown="1" data-variant="${Bun.escapeHTML(v.id)}" id="${Bun.escapeHTML(v.id)}" data-force="${Bun.escapeHTML(e.force)}">`,
+      "## " + heading,
+      routes,
+      write(e.statement) + "\n{: .statement }",
+      list(e.following_information, write, true),
+      list(e.following_information_bullets, write),
+      timeframes(e),
+      e.danger && `!!! danger "Warning"\n\n    ${write(e.danger)}`,
+      actions?.length ? "**Administrative actions**\n\n" + list(actions, write) : "",
+      controls.length ? details("Rev5 controls by family", controls.join("\n"), "abstract") : "",
+      e.designation && `**Designation** · ${designation ? plain(designation) + " · " : ""}${e.designation}`,
+      details("Notes", list(e.notes, write), "note"),
+      e.notification?.length
+        ? details("Notifications", paragraphs(e.notification.map((n) => notification(n, write))), "warning")
+        : "",
+      supporting(e, write, index, rule.id),
+      details("Related rules and indicators", related.join("\n"), "abstract"),
+      definitions(e.enriched?.terms ?? [], document, write, index),
+      schedule(info, e, v, write),
+      details("Change history", changes.join("\n"), "quote"),
+      "</div>",
+    ]);
+  }).join("\n\n");
+}

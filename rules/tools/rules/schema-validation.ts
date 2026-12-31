@@ -1,23 +1,18 @@
 import {
   getApplicableClasses,
-  getRuleSubsets,
+  getRuleScope,
   resolveClassContent,
 } from "./class-content";
 import { visitRequirements, visitIndicators } from "./traversal";
-import type {
-  ClassKey,
-  ClassContent,
-  ContentClassKey,
-  RulesDocument,
-} from "./types";
+import type { ClassKey, ClassContent, RulesDocument } from "./types";
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
 import type { AnySchema, ErrorObject } from "ajv";
 
-import { loadRulesDocument, loadSchemaDocument } from "./rules";
+import { loadSchemaDocument } from "./load";
 
 export function validateSchema(
-  document = loadRulesDocument(),
+  document: RulesDocument,
   schemaDocument = loadSchemaDocument(),
 ) {
   const ajv = new Ajv2020({
@@ -37,7 +32,7 @@ export function validateSchema(
     });
     const check = (
       entry: ClassContent & {
-        varies_by_class?: Partial<Record<ContentClassKey, ClassContent>>;
+        varies_by_class?: Partial<Record<ClassKey, ClassContent>>;
       },
       location: string,
       classes: string[],
@@ -57,9 +52,9 @@ export function validateSchema(
     visitRequirements(
       document as RulesDocument,
       ({ requirement, location }) => {
-        const subsets = getRuleSubsets(document as RulesDocument, location);
-        const classes = subsets.length
-          ? [...getApplicableClasses(requirement, subsets)]
+        const scope = getRuleScope(document as RulesDocument, location);
+        const classes = scope.subsets.length
+          ? [...getApplicableClasses(requirement, scope)]
           : requirement.varies_by_class
             ? Object.keys(requirement.varies_by_class)
             : ["a"];
@@ -73,26 +68,11 @@ export function validateSchema(
 
   return {
     valid: errors.length === 0,
-    errors,
-    humanReadableErrors: formatSchemaErrors(errors, document),
+    humanReadableErrors: formatSchemaErrors(errors),
   };
 }
 
-export function formatSchemaFailureSummary(
-  result: ReturnType<typeof validateSchema>,
-): string | null {
-  if (result.valid) return null;
-  const count = result.humanReadableErrors.length;
-  return [
-    `Schema validation failed with ${count} ${count === 1 ? "issue" : "issues"}:`,
-    ...result.humanReadableErrors.map((message) => `  - ${message}`),
-  ].join("\n");
-}
-
-export function formatSchemaErrors(
-  errors: ErrorObject[],
-  _document: unknown,
-): string[] {
+function formatSchemaErrors(errors: ErrorObject[]): string[] {
   const messages: string[] = [];
   const errorsByPath = Map.groupBy(errors, (error) => error.instancePath);
 

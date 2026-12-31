@@ -47,7 +47,20 @@ jobs:
           else
             export CHROME_PATH="$(command -v google-chrome)"
           fi
+          node browser/screens.mjs
+          node browser/measure.mjs
           bun run browser
+      - if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: rendered-samples
+          if-no-files-found: ignore
+          path: |
+            html/rules/CDS-CSO-UTC/
+            html/explorer/
+            html/documentation/
+            html/reader/catalog.json
+            html/pagefind/pagefind-entry.json
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
           path: html

@@ -1,0 +1,273 @@
+// Explorer enhancement only. Ordinary rule pages use Zensical's defaults.
+(async () => {
+  const $ = id => document.getElementById(id);
+  const reader = $("reader"), box = $("rule-search"), dropdown = $("provider-profile");
+  const fields = { type: "Certification", class: "Class", path: "Path", affects: "Audience",
+    force: "Obligation", ruleset: "Ruleset", subset: "Subset", has: "Includes",
+    tag: "Category", term: "Defined term", control: "Control" };
+  const coordinates = ["type", "class", "path", "affects"];
+  const base = new URL("../", location.href);
+  const file = async path => {
+    const response = await fetch(new URL("reader/" + path + ".json", base));
+    if (!response.ok) throw Error("Unable to load " + path);
+    return response.json();
+  };
+  function fail(error) {
+    console.error(error);
+    $("notice").textContent = "Search is unavailable. Browse the rule pages below or reload to retry.";
+    reader.hidden = true;
+    $("directory").hidden = $("notice").hidden = false;
+  }
+  function node(tag, text) {
+    const el = document.createElement(tag);
+    if (text != null) el.textContent = text;
+    return el;
+  }
+  const [engine, catalog] = await Promise.all([
+    import(new URL("pagefind/pagefind.js", base)), file("catalog")
+  ]).catch(error => { fail(error); return []; });
+  if (!catalog) return;
+  const { rules, aliases, profiles } = catalog;
+  const variants = rules.flatMap(r => r.variants);
+  const tuples = new Map(variants.flatMap(v => v.scopes).map(s => [s, s.split("|")]));
+  const index = new Map(rules.map(r => [r.id, r]));
+  const controls = new Map();
+  const names = new Map(rules.flatMap(r => [[r.set,r.setName],[r.subset,r.subsetName]]));
+  const compact = id => id.replaceAll("-", "");
+  const codes = new Map([...index.keys(), ...Object.keys(aliases)].map(id => [compact(id), id]));
+  const display = key => key.replace(/^rev5/, "Rev5");
+  let state, serial = 0, timer;
+  for (const name of profiles) dropdown.add(new Option(display(name).replace("-", " · Class "), name));
+  const wide = matchMedia("(min-width: 800px)");
+  $("filters").open = wide.matches;
+  wide.addEventListener("change", () => { $("filters").open = wide.matches; });
+
+  for (const [key, title] of Object.entries(fields)) {
+    const values = [...new Set(variants.flatMap(v => v.facets[key]))].sort((a,b) => a.localeCompare(b, "en", { numeric:true }));
+    if (!values.length) continue;
+    const group = node("details"), summary = node("summary", title);
+    group.append(summary);
+    group.open = ["force", "ruleset"].includes(key) && wide.matches;
+    const options = new Map();
+    controls.set(key, options);
+    if (values.length > 12) {
+      const find = node("input");
+      find.type = "search";
+      find.placeholder = "Find " + title.toLowerCase();
+      find.setAttribute("aria-label",find.placeholder);
+      find.addEventListener("input", () => {
+        for (const { row, caption } of options.values())
+          row.hidden = !caption.toLowerCase().includes(find.value.toLowerCase().trim());
+      });
+      group.append(find);
+    }
+    for (const value of values) {
+      const row = node("label"), input = node("input"), count = node("small");
+      const caption = names.has(value) ? value + " · " + names.get(value) : display(value);
+      input.type = "checkbox";
+      input.name = key;
+      input.value = value;
+      input.addEventListener("change", () => change(key, value, input.checked));
+      row.append(input, node("span", caption), count);
+      group.append(row);
+      options.set(value, { input, row, caption, count });
+    }
+    $("facets").append(group);
+  }
+
+  function read() {
+    const params = new URLSearchParams(location.search);
+    state = new URLSearchParams();
+    if (params.get("q")) state.set("q", params.get("q"));
+    for (const [key, value] of params)
+      if (controls.get(key)?.has(value) && !state.has(key, value)) state.append(key, value);
+    box.value = state.get("q") || "";
+    refresh(location.hash.slice(1));
+  }
+  function change(key, value, on) {
+    if (on) state.append(key, value);
+    else state.delete(key, value);
+    commit();
+  }
+  function commit(replace = false) {
+    clearTimeout(timer);
+    const url = new URL(location.pathname, location.origin);
+    url.search = state;
+    history[replace ? "replaceState" : "pushState"]({}, "", url);
+    refresh();
+  }
+  function reflect() {
+    const chips = $("selection");
+    chips.replaceChildren();
+    for (const [key, options] of controls)
+      for (const [value, {input}] of options) input.checked = state.has(key, value);
+    for (const [key, value] of state) {
+      if (key === "q") continue;
+      const label = fields[key] + " · " + display(value);
+      const button = node("button", label + " ×");
+      button.setAttribute("aria-label", "Remove " + label);
+      button.onclick = () => change(key, value, false);
+      chips.append(button);
+    }
+    dropdown.value = profiles.find(profile => {
+      const [type, grade] = profile.split("-");
+      return coordinates.every((key,i) => state.getAll(key).join() === [type,grade,"","Providers"][i]);
+    }) || "";
+  }
+
+  // Keep each path tied to its actual class, certification and audience.
+  // Omitting a group gives counts for alternatives within that group.
+  function scopeMatches(scope, selections) {
+    return coordinates.every((key,i) => !selections[key] || selections[key].includes(scope[i]));
+  }
+  async function query(params, omit) {
+    const filters = {}, selections = {};
+    const raw = (params.get("q") || "").trim();
+    const code = raw.toUpperCase();
+    const id = codes.get(compact(code));
+    let term = raw || null;
+    if (id) { filters.identifier = id; term = null; }
+    else if (names.has(code)) {
+      filters.all = [{ [code.includes("-") ? "subset" : "ruleset"]:code }];
+      term = null;
+    }
+    for (const key of controls.keys()) {
+      const values = params.getAll(key);
+      if (!values.length || omit === key) continue;
+      selections[key] = values;
+      filters[key] = { any:values };
+    }
+    if (coordinates.some(key => selections[key])) {
+      const valid = [...tuples].filter(([, scope]) => scopeMatches(scope, selections)).map(([s]) => s);
+      if (!valid.length) return { matched:new Set(), selections };
+      filters.scope = { any:valid };
+    }
+    const response = await engine.search(term, { filters });
+    const matched = new Set(Object.entries(response.filters.variation || {}).filter(([, n]) => n > 0).map(([key]) => key));
+    return { matched, selections };
+  }
+
+  function counts(key, { matched, selections }) {
+    const tally = new Map();
+    const coordinate = coordinates.indexOf(key);
+    for (const rule of rules) {
+      const seen = new Set();
+      for (const variant of rule.variants) {
+        if (!matched.has(variant.id)) continue;
+        if (coordinate < 0) for (const v of variant.facets[key]) seen.add(v);
+        else for (const scope of variant.scopes) {
+          const tuple = tuples.get(scope);
+          if (scopeMatches(tuple, selections)) seen.add(tuple[coordinate]);
+        }
+      }
+      for (const v of seen) tally.set(v, (tally.get(v) || 0) + 1);
+    }
+    for (const [value, {count, input}] of controls.get(key)) {
+      const n = tally.get(value) || 0;
+      count.textContent = n;
+      input.disabled = !input.checked && !n;
+    }
+  }
+
+  const loaded = new Map();
+  function sections(set) {
+    if (!loaded.has(set)) loaded.set(set, file(set));
+    return loaded.get(set);
+  }
+  async function article(rule, versions) {
+    const parts = await sections(rule.set);
+    const result = node("article"), heading = node("h2"), link = node("a", rule.id + " · " + rule.name);
+    result.id = result.dataset.rule = rule.id;
+    link.href = new URL("rules/" + rule.id + "/", base);
+    heading.append(link);
+    result.append(heading);
+    for (const v of versions) {
+      // Only same-build sections produced by Zensical are parsed as HTML.
+      if (!parts[v.id]) throw Error("Missing " + v.id);
+      const template = node("template");
+      template.innerHTML = parts[v.id];
+      const body = template.content;
+      body.querySelectorAll(".headerlink").forEach(el => el.remove());
+      body.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+      body.querySelectorAll("a[href]").forEach(el => { el.href = new URL(el.getAttribute("href"), link.href); });
+      body.querySelectorAll("h2").forEach(h => h.replaceWith(node("h3", h.textContent)));
+      result.append(body);
+    }
+    return result;
+  }
+  async function render(hash) {
+    const seq = ++serial;
+    reader.removeAttribute("data-ready");
+    $("results").setAttribute("aria-busy", "true");
+    reflect();
+    const params = new URLSearchParams(state);
+    const main = query(params);
+    const totals = [...controls.keys()].map(async key => [key, await (params.has(key) ? query(params,key) : main)]);
+    const [found, alternatives] = await Promise.all([main, Promise.all(totals)]);
+    if (seq !== serial) return;
+    const matches = rules.map(r => [r, r.variants.filter(v => found.matched.has(v.id))]).filter(([,vs]) => vs.length);
+    const articles = await Promise.all(matches.map(([r,vs]) => article(r, vs)));
+    if (seq !== serial) return;
+    for (const [key, subset] of alternatives) counts(key, subset);
+    const n = matches.length;
+    $("count").textContent = n + (n === 1 ? " rule" : " rules");
+    $("jump").replaceChildren(new Option("Jump to rule…", ""), ...matches.map(([r]) => new Option(r.id + " · " + r.name, r.id)));
+    $("jump").disabled = !n;
+    $("results").replaceChildren(...articles);
+    if (!n) $("results").append(node("p", "No rules match this combination. Remove a filter or try a different phrase."));
+    $("results").removeAttribute("aria-busy");
+    $("directory").hidden = $("notice").hidden = true;
+    reader.hidden = false;
+    reader.setAttribute("data-ready", "");
+    if (hash) {
+      const dest = Object.hasOwn(aliases, hash) ? aliases[hash] : hash;
+      if (index.has(dest)) $(dest)?.scrollIntoView({block:"start"});
+    }
+  }
+  function refresh(hash) { render(hash).catch(fail); }
+  dropdown.addEventListener("change", () => {
+    for (const key of coordinates) state.delete(key);
+    if (dropdown.value) {
+      const [type, grade] = dropdown.value.split("-");
+      state.set("type",type);
+      state.set("class",grade);
+      state.set("affects","Providers");
+    }
+    commit();
+  });
+  $("clear-all").onclick = () => {
+    state = new URLSearchParams();
+    box.value = "";
+    for (const find of $("filters").querySelectorAll("input[type=search]")) {
+      find.value = "";
+      find.dispatchEvent(new Event("input"));
+    }
+    commit();
+    box.focus();
+  };
+  box.oninput = () => {
+    clearTimeout(timer);
+    const replace = state.has("q") && !!box.value;
+    if (box.value) state.set("q",box.value);
+    else state.delete("q");
+    timer = setTimeout(() => commit(replace), 150);
+  };
+  $("jump").onchange = e => {
+    if (!e.target.value) return;
+    const dest = e.target.value;
+    history.pushState({}, "", "#" + dest);
+    $(dest).scrollIntoView();
+    $(dest).querySelector("a").focus({preventScroll:true});
+    e.target.value = "";
+  };
+  $("copy-view").onclick = async e => {
+    const button = e.currentTarget;
+    try {
+      await navigator.clipboard.writeText(location.href);
+      button.textContent = "Copied";
+      setTimeout(() => { button.textContent = "Copy link"; }, 1600);
+    } catch { prompt("Copy this selection", location.href); }
+  };
+  addEventListener("popstate", () => { clearTimeout(timer); read(); });
+  read();
+})();

@@ -6,3 +6,4 @@
 /html/
 /output/
 .DS_Store
+/.site.toml
