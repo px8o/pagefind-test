@@ -161,6 +161,12 @@ async function interactions(page) {
   await search("trust center");
   const fullText = await matches(page);
   assert(fullText.includes(target) && fullText.length > 1 && fullText.length < all.length);
+  await search("CDS-CSO-U");
+  assert.deepEqual(await matches(page), ids(all).filter(id => id.startsWith("CDS-CSO-U")));
+  await search("CDS-CSO");
+  assert.deepEqual(await matches(page), ids(all).filter(id => id.startsWith("CDS-CSO-")));
+  await search("VDR");
+  assert.deepEqual(await matches(page), ids(all).filter(id => id.startsWith("VDR-")));
   await search("xyzzynotaword");
   assert.deepEqual(await matches(page), []);
   await search(oldId);
@@ -171,6 +177,12 @@ async function interactions(page) {
     return rect && rect.top < innerHeight && rect.bottom > 0;
   }, currentId);
 
+  await visit(page, [["ruleset","CDS"],["ruleset","MKT"],["force","MUST"],["force","MAY"]]);
+  const expectedSets = ids(all).filter(id => /^(CDS|MKT)-/.test(id) &&
+    [rules.get(id), ...Object.values(rules.get(id).varies_by_class ?? {})]
+      .some(v => ["MUST","MAY"].includes(v.force)));
+  assert.deepEqual(await matches(page), expectedSets);
+  assert.equal(await page.locator("#results > h2").count(), 2);
   const agencyRule = { q: "FRC-APS-ATO", type: "rev5" };
   await visit(page, { ...agencyRule, path: "Agency" });
   assert.deepEqual(await matches(page), [agencyRule.q]);

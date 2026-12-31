@@ -27,6 +27,9 @@
     import(new URL("pagefind/pagefind.js", base)), file("catalog")
   ]).catch(error => { fail(error); return []; });
   if (!catalog) return;
+  // Load the variation facet before the first query. Pagefind otherwise
+  // returns counts only for the filters already requested by the client.
+  try { await engine.filters(); } catch (error) { fail(error); return; }
   const { rules, aliases, profiles } = catalog;
   const variants = rules.flatMap(r => r.variants);
   const tuples = new Map(variants.flatMap(v => v.scopes).map(s => [s, s.split("|")]));
@@ -131,6 +134,10 @@
       filters.all = [{ [code.includes("-") ? "subset" : "ruleset"]:code }];
       term = null;
     }
+    else if (/^[A-Z0-9]{3}-[A-Z0-9-]+$/.test(code)) {
+      const prefixes = [...codes.values()].filter(id => id.startsWith(code));
+      if (prefixes.length) { filters.identifier = { any: prefixes }; term = null; }
+    }
     for (const key of controls.keys()) {
       const values = params.getAll(key);
       if (!values.length || omit === key) continue;
@@ -144,6 +151,7 @@
     }
     const response = await engine.search(term, { filters });
     const matched = new Set(Object.entries(response.filters.variation || {}).filter(([, n]) => n > 0).map(([key]) => key));
+    if (matched.size !== response.results.length) throw Error("Missing Pagefind version counts");
     return { matched, selections };
   }
 
@@ -176,7 +184,7 @@
   }
   async function article(rule, versions) {
     const parts = await sections(rule.set);
-    const result = node("article"), heading = node("h2"), link = node("a", rule.id + " · " + rule.name);
+    const result = node("article"), heading = node("h4"), link = node("a", rule.id + " · " + rule.name);
     result.id = result.dataset.rule = rule.id;
     link.href = new URL("rules/" + rule.id + "/", base);
     heading.append(link);
@@ -190,7 +198,7 @@
       body.querySelectorAll(".headerlink").forEach(el => el.remove());
       body.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
       body.querySelectorAll("a[href]").forEach(el => { el.href = new URL(el.getAttribute("href"), link.href); });
-      body.querySelectorAll("h2").forEach(h => h.replaceWith(node("h3", h.textContent)));
+      body.querySelectorAll("h2").forEach(h => h.replaceWith(node("h5", h.textContent)));
       result.append(body);
     }
     return result;
@@ -211,9 +219,34 @@
     for (const [key, subset] of alternatives) counts(key, subset);
     const n = matches.length;
     $("count").textContent = n + (n === 1 ? " rule" : " rules");
-    $("jump").replaceChildren(new Option("Jump to rule…", ""), ...matches.map(([r]) => new Option(r.id + " · " + r.name, r.id)));
-    $("jump").disabled = !n;
-    $("results").replaceChildren(...articles);
+    const contents = document.createDocumentFragment(), jump = $("jump");
+    jump.replaceChildren(new Option("Jump to…", ""));
+    jump.disabled = !n;
+    let set, subset, group;
+    for (const [i, [rule]] of matches.entries()) {
+      if (set !== rule.set) {
+        set = rule.set;
+        const title = set + " · " + rule.setName;
+        const h = node("h2", title);
+        h.id = set;
+        contents.append(h);
+        group = node("optgroup");
+        group.label = title;
+        jump.append(group);
+        group.append(new Option(title, set));
+      }
+      if (subset !== rule.subset) {
+        subset = rule.subset;
+        const title = subset + " · " + rule.subsetName;
+        const h = node("h3", title);
+        h.id = subset;
+        contents.append(h);
+        group.append(new Option(title, subset));
+      }
+      group.append(new Option(rule.id + " · " + rule.name, rule.id));
+      contents.append(articles[i]);
+    }
+    $("results").replaceChildren(contents);
     if (!n) $("results").append(node("p", "No rules match this combination. Remove a filter or try a different phrase."));
     $("results").removeAttribute("aria-busy");
     $("directory").hidden = $("notice").hidden = true;
@@ -221,7 +254,7 @@
     reader.setAttribute("data-ready", "");
     if (hash) {
       const dest = Object.hasOwn(aliases, hash) ? aliases[hash] : hash;
-      if (index.has(dest)) $(dest)?.scrollIntoView({block:"start"});
+      if (index.has(dest) || names.has(dest)) $(dest)?.scrollIntoView({block:"start"});
     }
   }
   function refresh(hash) { render(hash).catch(fail); }
@@ -257,7 +290,9 @@
     const dest = e.target.value;
     history.pushState({}, "", "#" + dest);
     $(dest).scrollIntoView();
-    $(dest).querySelector("a").focus({preventScroll:true});
+    const focus = $(dest).querySelector("a") || $(dest);
+    if (focus === $(dest)) focus.tabIndex = -1;
+    focus.focus({preventScroll:true});
     e.target.value = "";
   };
   $("copy-view").onclick = async e => {

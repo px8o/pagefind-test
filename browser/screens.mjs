@@ -13,7 +13,9 @@ async function capture(name, path, phone = false) {
   await page.goto(new URL(path,site).href);
   await page.locator("main h1").first().waitFor({timeout:8000});
   if (path.startsWith("explorer")) {
-    await page.waitForSelector("#reader[data-ready] #results article", { timeout:12000 });
+    await page.waitForSelector("#reader[data-ready]", { timeout:12000 });
+    console.log(name, await page.locator("#count").innerText());
+    await page.waitForSelector("#results article", { timeout:3000 });
     if (name === "mobile-filters") await page.locator("#filters > summary").click();
   }
   await page.evaluate(() => document.fonts.ready);

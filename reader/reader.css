@@ -39,9 +39,12 @@
 #reader .tools { display:flex; align-items:center; gap:.5rem; font-size:.74rem; flex-wrap:wrap; padding-bottom:.7rem; border-bottom:1px solid var(--line) }
 #reader #jump { width:8rem; margin-left:auto; text-overflow:ellipsis }
 #results article { scroll-margin-top:6rem; border-bottom:1px solid var(--line); padding:.95rem 0 .7rem; overflow-wrap:anywhere }
-#results h2 { margin:.2rem 0 .6rem; font-size:1.36em }
-#results h3 { margin:1em 0 .25em; font-size:1.03em; font-weight:600 }
-#results h3 + p { margin:.25rem 0 .7rem; color:var(--md-default-fg-color--light); font-size:.72rem }
+#results > :is(h2,h3) { scroll-margin-top:6rem; line-height:1.5; margin:1rem 0 0 }
+#results > h2 { font-size:1.1em; font-weight:600 }
+#results > h3 { font-size:.92em; color:var(--md-default-fg-color--light); margin-top:.35rem }
+#results h4 { margin:.2rem 0 .6rem; font-size:1.36em }
+#results h5 { color:inherit; text-transform:none; margin:1em 0 .25em; font-size:1.03em; font-weight:600 }
+#results h5 + p { margin:.25rem 0 .7rem; color:var(--md-default-fg-color--light); font-size:.72rem }
 #results table { display:block; max-width:100%; overflow:auto }
 @media (max-width:799px) {
   #reader .columns { grid-template-columns:minmax(0, 1fr); gap:.8rem }
