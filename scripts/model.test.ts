@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { visitRequirements } from "../rules/tools/rules/traversal";
+import type { Requirement } from "../rules/tools/rules/types";
 import { loadModel } from "./model";
 
 const { document, profiles, rules } = loadModel();
@@ -49,7 +50,7 @@ for (const [name, profile] of Object.entries(profiles)) {
       .filter((v) => v.scopes.some((s) =>
         s.party === "Providers" && s.type + "-" + s.grade === name))
       .map((v) => [rule.id, v.entry] as const));
-    const actual = new Map(selected);
+    const actual = new Map<string, Requirement>(selected);
     expect(selected).toHaveLength(profile.info.enriched.summary.rules.total);
     expect(actual.size).toBe(selected.length);
     visitRequirements(profile, ({ id, requirement }) => {

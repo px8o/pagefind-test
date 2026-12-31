@@ -14,7 +14,7 @@ Pagefind builds a static text index and searches it in the browser. It supports 
 
 ### How much JavaScript did we need?
 
-The entire combined reading experience is custom. JavaScript translates selections into queries, checks applicability, counts distinct rules, groups matching variations under one ID and restores source order. It loads the rendered sections, updates the address and handles Back and Forward. Share the explorer URL for a selection or the rule URL for a citation. Pagefind returns matches. Our code turns them into a continuous document.
+The combined reader is about 270 lines of plain JavaScript, roughly 12 KB before compression. It loads only in Explorer. JavaScript translates selections into queries, checks applicability, counts distinct rules, groups matching variations under one ID and restores source order. It loads the rendered sections, updates the address and handles Back and Forward. Share the explorer URL for a selection or the rule URL for a citation. Pagefind returns matches. Our code turns them into a continuous document.
 
 ### Does Pagefind understand applicability?
 

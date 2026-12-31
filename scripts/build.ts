@@ -18,7 +18,7 @@ async function page(path: string, name: string, body: string, meta = "") {
 
 const { rules, document, profiles } = loadModel();
 const groups = sets(rules, "set");
-const profileRows = [];
+const profileRows: string[] = [];
 await Promise.all(["src", "html"].map(dir => rm(dir, { recursive: true, force: true })));
 for (const [name, profile] of Object.entries(profiles)) {
   await Bun.write(`output/${name}.json`, JSON.stringify(profile));
