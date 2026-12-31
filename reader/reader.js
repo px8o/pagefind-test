@@ -8,7 +8,7 @@
   const coordinates = ["type", "class", "path", "affects"];
   const base = new URL("../", location.href);
   const file = async path => {
-    const response = await fetch(new URL("reader/" + path + ".json?layout=tabs", base));
+    const response = await fetch(new URL("reader/" + path + ".json?layout=scope", base));
     if (!response.ok) throw Error("Unable to load " + path);
     return response.json();
   };
@@ -186,7 +186,10 @@
   }
   // Leave the original Zensical controls and shared fields in place. For a
   // single match, unwrap its content so the reader never offers an empty choice.
-  function limitTabs(body, versions, selections, link) {
+  function prepareRule(body, versions, selections, link) {
+    // The active filter chips already give the reader this context.
+    const scoped = coordinates.some(key => selections[key]);
+    if (scoped) body.querySelectorAll(".rule-scope").forEach(el => el.remove());
     const tabs = body.querySelector(".tabbed-set");
     if (!tabs) return;
     const keep = new Set(versions.map(v => v.id));
@@ -220,7 +223,7 @@
       next[0].radio.checked = true;
       select(next[0]);
     }
-    if (coordinates.some(key => selections[key]) || next.length < radios.length) {
+    if (scoped || next.length < radios.length) {
       const applicable = versions.flatMap(v => v.scopes.map(s => tuples.get(s)))
         .filter(scope => scopeMatches(scope, selections));
       for (const section of body.querySelectorAll("[data-calendar]")) {
@@ -232,6 +235,8 @@
         if (/^Class(es)? /.test(item.label.textContent))
           item.label.textContent = (grades.size === 1 ? "Class " : "Classes ") + [...grades].sort().join(", ");
       }
+      // A text or obligation filter can narrow the versions without selecting a profile.
+      if (scoped) return;
       const routes = new Map();
       for (const [type, grade, path, party] of applicable) {
         const label = [party,path,display(type)].filter(Boolean).join(" · ");
@@ -258,7 +263,7 @@
     const template = node("template");
     template.innerHTML = parts[rule.id];
     const body = template.content;
-    limitTabs(body, versions, selections, link);
+    prepareRule(body, versions, selections, link);
     body.querySelectorAll(".headerlink").forEach(el => el.remove());
     body.querySelectorAll("[id]:not(input)").forEach(el => el.removeAttribute("id"));
     body.querySelectorAll("a[href]").forEach(el => { el.href = new URL(el.getAttribute("href"), link.href); });

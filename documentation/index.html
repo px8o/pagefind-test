@@ -9928,7 +9928,7 @@
 </ul>
 <h2 id="what-goes-in-a-class-tab">What goes in a class tab?<a class="headerlink" href="#what-goes-in-a-class-tab" title="Permanent link">&para;</a></h2>
 <p>Where requirements vary, the page shows common material once. Each tab contains the fields that change for that class or group of classes. <a href="../rules/MKT-CSO-PMI/">Public Marketplace Information</a> has a shared statement. Its Class A tab lists 17 items and its other tab lists 20. Each list keeps its source order so you can read the full requirement without piecing together additions or exceptions.</p>
-<p>In Explorer, unrelated rules keep their own tab selection. Use the profile filter to apply a class across the whole selection. A filter that leaves only one version removes the tab bar for that rule. Opening its heading takes you to the same version on the standalone page.</p>
+<p>In Explorer, unrelated rules keep their own tab selection. Use the profile filter to apply a class across the whole selection. Selecting a certification, class, path or audience hides the repeated applicability lines under each rule title. The standalone page retains the full applicability information. A filter that leaves only one version removes the tab bar for that rule. Opening its heading takes you to the same version on the standalone page.</p>
 <h2 id="screens">Screenshots<a class="headerlink" href="#screens" title="Permanent link">&para;</a></h2>
 <p>These screenshots come from the built v34 site in Chromium. Open an image for a closer look. The phone views use a 390 × 844 viewport.</p>
 <h3 id="desktop-rule-page">Desktop rule page<a class="headerlink" href="#desktop-rule-page" title="Permanent link">&para;</a></h3>
@@ -10000,16 +10000,16 @@ The phone view emulates a narrow screen on the same computer. These samples do n
 <thead><tr><th scope="col">Measure</th><th scope="col">1440 px</th><th scope="col">375 px</th></tr></thead>
 <tbody><tr><th scope="row">Rules displayed</th><td>251</td><td>251</td></tr>
 <tr><th scope="row">Initial transfer</th><td>2.4 MiB</td><td>2.4 MiB</td></tr>
-<tr><th scope="row">First usable links</th><td>65 ms</td><td>81 ms</td></tr>
-<tr><th scope="row">Filtering ready</th><td>371 ms</td><td>319 ms</td></tr>
-<tr><th scope="row">Search response</th><td>185 ms</td><td>184 ms</td></tr>
-<tr><th scope="row">JS heap in use</th><td>6.8 MiB</td><td>6.9 MiB</td></tr>
+<tr><th scope="row">First usable links</th><td>80 ms</td><td>70 ms</td></tr>
+<tr><th scope="row">Filtering ready</th><td>402 ms</td><td>368 ms</td></tr>
+<tr><th scope="row">Search response</th><td>192 ms</td><td>189 ms</td></tr>
+<tr><th scope="row">JS heap in use</th><td>6.9 MiB</td><td>6.8 MiB</td></tr>
 <tr><th scope="row">Horizontal overflow</th><td>No</td><td>No</td></tr></tbody>
 </table>
 <p>From navigation we measured the first frame with visible rule links and the moment all results and filters were ready.
 Initial transfer sums same-origin navigation and resource timings at that point, excluding worker-only requests.
 The heap covers JavaScript in the page. Searching for “trust center” includes the typing delay and ends when results update.</p>
-<p>Uncompressed build sizes were 33.7 MiB of HTML across the site
+<p>Uncompressed build sizes were 33.8 MiB of HTML across the site
 (145 KiB for Explorer),
 1019 KiB for the Pagefind directory,
 1.0 MiB for the reader catalog and sections, and
