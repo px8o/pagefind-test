@@ -14,7 +14,7 @@ Pagefind builds a static text index and searches it in the browser. It supports 
 
 ### How much JavaScript did we need?
 
-The combined reader is about 320 lines of plain JavaScript, roughly 14 KB before compression. It loads only in Explorer. JavaScript translates selections into queries, checks applicability, counts distinct rules, groups matching variations under one ID and restores source order. It loads the rendered sections, updates the address and handles Back and Forward. Share the explorer URL for a selection or the rule URL for a citation. Pagefind returns matches. Our code turns them into a continuous document.
+The combined reader is about 380 lines of plain JavaScript, roughly 17 KB before compression. It loads only in Explorer. JavaScript translates selections into queries, checks applicability, counts distinct rules, groups matching variations under one ID and restores source order. It loads the rendered sections, updates the address and handles Back and Forward. Share the explorer URL for a selection or the rule URL for a citation. Pagefind returns matches. Our code turns them into a continuous document.
 
 ### Does Pagefind understand applicability?
 
@@ -32,11 +32,11 @@ There are several extra steps. The build runs the consolidated export and six pr
 
 ### Could we reuse the templates?
 
-Zensical supplies the page layout, navigation, headings, tables and disclosures. The full site's rule templates depend on its wider build context. A smaller Markdown generator handles the structured fields here. The reader reuses the actual HTML from those pages, so a wording or layout fix has one source.
+Zensical supplies the page layout, navigation, headings, tables, class tabs and disclosures. The full site's rule templates depend on its wider build context. A smaller Markdown generator handles the structured fields here. The reader reuses the actual HTML from those pages, so a wording or layout fix has one source.
 
 ### Will it stay maintainable?
 
-Routine wording changes flow through the exporter. New fields, profile rules and renamed IDs still need review. The most fragile step is extracting sections from generated HTML. Check that every indexed variation still maps to one rendered section after theme upgrades.
+Routine wording changes flow through the exporter. New fields, profile rules and renamed IDs still need review. The most fragile step is extracting sections from generated HTML. After a theme upgrade, verify that each indexed version still maps to the right tab and that removing other tabs preserves shared content.
 
 ### Is performance acceptable?
 

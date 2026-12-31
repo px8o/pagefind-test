@@ -3,10 +3,16 @@ This unofficial v34 prototype builds <!-- TOTAL -->. [Open the rulebook](../inde
 ## Try three reading tasks
 
 1. Look up [CDS-CSO-PUB](../rules/MKT-CSO-PMI/index.md). The v34 rule has a new ID. Use the rule page when you need a stable citation.
-2. Compare [Use Trust Centers](../explorer/?q=CDS-CSO-UTC) across classes. Choose **20x · Class A** under **Provider profile**, then select B. Watch the obligation and wording change.
+2. Open [Use Trust Centers](../rules/CDS-CSO-UTC/index.md). Switch from **Class A** to the other tab to see MAY change to MUST. In [Explorer](../explorer/?q=CDS-CSO-UTC), choosing a provider profile shows the applicable version directly.
 3. Search for [trust center](../explorer/?q=trust+center), narrow by obligation or ruleset, then scroll through the complete matches. Use **Jump to…** to skip ahead and **Copy link** to share that selection.
 
 <!-- EVALUATION -->
+
+## What goes in a class tab?
+
+Where requirements vary, the page shows common material once. Each tab contains the fields that change for that class or group of classes. [Public Marketplace Information](../rules/MKT-CSO-PMI/index.md) has a shared statement. Its Class A tab lists 17 items and its other tab lists 20. Each list keeps its source order so you can read the full requirement without piecing together additions or exceptions.
+
+In Explorer, unrelated rules keep their own tab selection. Use the profile filter to apply a class across the whole selection. A filter that leaves only one version removes the tab bar for that rule. Opening its heading takes you to the same version on the standalone page.
 
 ## Screenshots { #screens }
 
@@ -42,14 +48,14 @@ The build runs `export-profile.ts consolidated --enriched` and a separate enrich
 | --- | ---: |
 <!-- PROFILE_ROWS -->
 
-The build uses the draft's own subset resolution and class inheritance for other audiences. It keeps profile-independent responsibilities in the complete collection. Identical entries share one section only when the whole resolved entry agrees, including notes, timing and related material.
+The build uses the draft's own subset resolution and class inheritance for other audiences. It keeps profile-independent responsibilities in the complete collection. Classes share a version when the whole resolved entry agrees, including notes, timing and related material.
 
 ## How the standalone site works
 
-1. **Generate Markdown.** `scripts/model.ts` reads the exports. `scripts/rule-page.ts` writes each version as a marked section of its rule. `scripts/build.ts` builds linked ruleset directories and native navigation in source order.
+1. **Generate Markdown.** `scripts/model.ts` reads the exports. `scripts/rule-page.ts` compares the fields in those versions and writes native Markdown tabs for the differences. `scripts/build.ts` builds linked ruleset directories and native navigation in source order.
 2. **Publish HTML.** Zensical supplies the theme, site search, links, sitemap and table of contents. The rule pages require no reader script. A normal page load on each navigation also keeps shareable URLs and browser history predictable.
 3. **Build the index.** `scripts/records.ts` uses the [Pagefind Node API](https://pagefind.app/docs/node-api/) to add one record per distinct version. Full text, term aliases, related IDs and facets are indexed separately from navigation. A catalog connects result IDs to the original display order.
-4. **Read together.** `reader/reader.js` uses the [filter API](https://pagefind.app/docs/js-api-filtering/) and matching version IDs. It groups results and loads the matching Zensical sections from files organized by ruleset. [Pagefind result templates](https://pagefind.app/docs/components/results/) can customize a search hit. The extra code implements the relationship between hits, entire rule sections and profile-specific wording.
+4. **Read together.** `reader/reader.js` uses the [filter API](https://pagefind.app/docs/js-api-filtering/) and matching version IDs. It loads complete Zensical rule bodies by ruleset and removes panels that fall outside the selection. Unique radio groups keep the tabs independent when several pages appear together. [Pagefind result templates](https://pagefind.app/docs/components/results/) can customize a search hit. The extra code implements the relationship between hits, entire rule sections and profile-specific wording.
 
 The header search finds pages across the site. Explorer searches the rules. The two indexes cost space, but this keeps the rule pages entirely native. Both ship as static assets. There is no search server, external runtime API or framework.
 

@@ -89,7 +89,7 @@ function dates(d: EffectiveDates) {
   ].join("\n");
 }
 
-function schedule(info: FrrDocumentInfo, entry: Entry, types: string[], write: WriteText) {
+function schedule(info: FrrDocumentInfo, entry: Entry, types: string[], write: WriteText, title = "Effective dates") {
   const parts: string[] = [], warnings: string[] = [];
   const add = (label: string, effective?: EffectiveEntry) => {
     if (!effective) return;
@@ -106,7 +106,7 @@ function schedule(info: FrrDocumentInfo, entry: Entry, types: string[], write: W
   else for (const type of types) {
     if (type === "20x" || type === "rev5") add(typeName(type) + " ruleset dates", info[type]?.effective);
   }
-  return paragraphs([...warnings, details("Effective dates", paragraphs(parts))]);
+  return paragraphs([...warnings, details(title, paragraphs(parts))]);
 }
 
 function notification(n: RuleNotification, write: WriteText) {
@@ -210,7 +210,7 @@ function fields(rule: Rule, document: Model["document"]) {
     return unique(values[0]!).filter(id => values.every(set => set.includes(id)));
   }
   const types = (v: Variant) => v.scopes.map(s => s.type);
-  const sharedTypes = common(types);
+  const allTypes = unique(versions.flatMap(types));
   const sharedTerms = common(v => v.entry.enriched?.terms ?? []);
   const sharedLinks = common(v => v.entry.enriched?.related ?? []);
   const related = (ids: string[], title = "Related rules and indicators") => details(title,
@@ -226,9 +226,17 @@ function fields(rule: Rule, document: Model["document"]) {
     const actions = e.administrative_actions ?? e.corrective_actions;
     const terms = (e.enriched?.terms ?? []).filter(id => !sharedTerms.includes(id));
     const links = (e.enriched?.related ?? []).filter(id => !sharedLinks.includes(id));
-    const otherTypes = unique(types(v)).filter(t => !sharedTypes.includes(t));
-    const additionalDates = !info.effective && otherTypes.length
-      ? schedule(info, { ...e, effective_date: undefined }, otherTypes, write) : "";
+    // Framework dates belong to the whole rule. Keep them outside class
+    // panels, with the framework explicitly named when both are present.
+    let dates = schedule(info, e, allTypes, write);
+    if (versions.length > 1 && !info.effective && allTypes.length > 1) {
+      const general = schedule(info, e, [], write, "Rule dates");
+      const calendars = allTypes.map(type => {
+        const text = schedule(info, { ...e, effective_date: undefined }, [type], write, typeName(type) + " effective dates");
+        return text && paragraphs(['<div markdown="1" data-calendar="' + type + '">', text, '</div>']);
+      });
+      dates = paragraphs([general, ...calendars]);
+    }
     return {
       statement: write(e.statement) + "\n{: .statement }",
       numbered: list(e.following_information, write, true),
@@ -247,11 +255,34 @@ function fields(rule: Rule, document: Model["document"]) {
       links: related(sharedLinks),
       otherTerms: definitions(terms, document, write, index, "Additional defined terms"),
       terms: definitions(sharedTerms, document, write, index),
-      otherDates: additionalDates,
-      dates: schedule(info, e, sharedTypes, write),
+      dates,
       history: details("Change history", changes.join("\n"), "quote"),
     };
   });
+}
+
+// Combine paths only when they cover the same grades in a framework.
+function scopeLine(scopes: Scope[]) {
+  const lines: string[] = [];
+  for (const party of unique(scopes.map(s => s.party))) {
+    const selected = scopes.filter(s => s.party === party);
+    const parts: string[] = [plain(party)];
+    for (const type of unique(selected.map(s => s.type))) {
+      const routes = selected.filter(s => s.type === type);
+      const groups = new Map<string, string[]>();
+      for (const path of unique(routes.map(s => s.path))) {
+        const grades = unique(routes.filter(s => s.path === path).map(s => s.grade)).sort().join(", ");
+        if (!groups.has(grades)) groups.set(grades, []);
+        if (path) groups.get(grades)!.push(plain(path));
+      }
+      for (const [grades, paths] of groups) {
+        const label = [typeName(type), grades].filter(Boolean).join(" ");
+        parts.push(plain(label) + (paths.length ? " (" + paths.join(" and ") + ")" : ""));
+      }
+    }
+    lines.push(parts.filter(Boolean).join(" · "));
+  }
+  return lines.join("  \n");
 }
 
 function tabLabel(v: Variant, peers: Variant[]) {
@@ -287,10 +318,10 @@ export function ruleBody(rule: Rule, document: Model["document"]): string {
     const differences = paragraphs(changed.map(k => row[k])) || "No additional requirements for this class.";
     return `=== "${label}"\n\n` + differences.split("\n").map(line => line ? "    " + line : "").join("\n");
   });
-  const { routes, heading } = applicability(rule.variants.flatMap(v => v.scopes));
+  const scope = scopeLine(rule.variants.flatMap(v => v.scopes));
   return paragraphs([
     `<div markdown="1" data-rule-body="${rule.id}">`,
-    (routes.includes("\n") ? routes : routes + " · " + heading) + "\n{: .rule-scope }",
+    scope + "\n{: .rule-scope }",
     ...before.map(k => first[k]),
     ...tabs,
     ...after.map(k => first[k]),

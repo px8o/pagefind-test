@@ -289,6 +289,14 @@ async function interactions(page) {
   assert.equal(normalize(await filtered.locator(".statement:visible").textContent()), normalize(rules.get(target).statement));
   assert.equal(await page.locator(article + "#" + currentId + " .tabbed-block").count(), 2,
     "MUST leaves both Marketplace versions available");
+  await filtered.locator("h4 a").click();
+  await page.waitForURL(url => url.pathname.endsWith("/rules/" + target + "/") && !!url.hash);
+  assert.equal(normalize(await page.locator("main article .statement:visible").textContent()),
+    normalize(rules.get(target).statement), "The permanent page opens the version shown in a filtered reader");
+  await visit(page, { q:target, type:"20x" });
+  assert.deepEqual(await filtered.locator(".tabbed-labels label").allTextContents(), ["Class A", "Classes B, C"]);
+  assert.equal(await filtered.locator('[data-calendar="20x"]').count(), 1);
+  assert.equal(await filtered.locator('[data-calendar="rev5"]').count(), 0);
   const agencyRule = { q: "FRC-APS-ATO", type: "rev5" };
   await visit(page, { ...agencyRule, path: "Agency" });
   assert.deepEqual(await matches(page), [agencyRule.q]);

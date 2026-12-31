@@ -186,7 +186,7 @@
   }
   // Leave the original Zensical controls and shared fields in place. For a
   // single match, unwrap its content so the reader never offers an empty choice.
-  function limitTabs(body, versions, selections) {
+  function limitTabs(body, versions, selections, link) {
     const tabs = body.querySelector(".tabbed-set");
     if (!tabs) return;
     const keep = new Set(versions.map(v => v.id));
@@ -194,6 +194,8 @@
     const labels = tabs.querySelectorAll(".tabbed-labels label");
     const panels = tabs.querySelectorAll(".tabbed-block");
     const next = [];
+    // The native theme opens a radio's panel when its ID is the URL fragment.
+    const target = radio => { link.hash = radio === radios[0] ? "" : radio.id; };
     for (const [i, panel] of panels.entries()) {
       if (!keep.has(panel.dataset.variant)) {
         radios[i].remove();
@@ -203,6 +205,7 @@
     }
     if (next.length !== versions.length) throw Error("Missing class panels");
     if (versions.length === 1) {
+      target(next[0].radio);
       const panel = next[0].panel;
       panel.removeAttribute("class");
       tabs.replaceWith(panel);
@@ -210,6 +213,7 @@
       // These tab groups arrive after the theme has initialized. The radio
       // inputs support native keyboard navigation without a second tab widget.
       const select = active => {
+        target(active.radio);
         for (const item of next) item.label.toggleAttribute("data-current", item === active);
       };
       for (const item of next) item.radio.onchange = () => select(item);
@@ -219,6 +223,15 @@
     if (coordinates.some(key => selections[key]) || next.length < radios.length) {
       const applicable = versions.flatMap(v => v.scopes.map(s => tuples.get(s)))
         .filter(scope => scopeMatches(scope, selections));
+      for (const section of body.querySelectorAll("[data-calendar]")) {
+        if (!applicable.some(([type]) => type === section.dataset.calendar)) section.remove();
+      }
+      for (const [i, item] of next.entries()) {
+        const grades = new Set(versions[i].scopes.map(s => tuples.get(s))
+          .filter(scope => scopeMatches(scope, selections)).map(scope => scope[1]));
+        if (/^Class(es)? /.test(item.label.textContent))
+          item.label.textContent = (grades.size === 1 ? "Class " : "Classes ") + [...grades].sort().join(", ");
+      }
       const routes = new Map();
       for (const [type, grade, path, party] of applicable) {
         const label = [party,path,display(type)].filter(Boolean).join(" · ");
@@ -245,7 +258,7 @@
     const template = node("template");
     template.innerHTML = parts[rule.id];
     const body = template.content;
-    limitTabs(body, versions, selections);
+    limitTabs(body, versions, selections, link);
     body.querySelectorAll(".headerlink").forEach(el => el.remove());
     body.querySelectorAll("[id]:not(input)").forEach(el => el.removeAttribute("id"));
     body.querySelectorAll("a[href]").forEach(el => { el.href = new URL(el.getAttribute("href"), link.href); });
