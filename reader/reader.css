@@ -46,7 +46,10 @@
 #results > h3 { font-size:.92em; color:var(--md-default-fg-color--light); margin-top:.35rem }
 #results h4 { margin:.2rem 0 .6rem; font-size:1.36em }
 #results h5 { color:inherit; text-transform:none; margin:1em 0 .25em; font-size:1.03em; font-weight:600 }
-#results h5 + p { margin:.25rem 0 .7rem; color:var(--md-default-fg-color--light); font-size:.72rem }
+#results .tabbed-labels > label[data-current] { border-color:currentColor }
+#results .tabbed-set:focus-within > .tabbed-labels > label[data-current] { color:var(--md-accent-fg-color) }
+#results .tabbed-set:has(input:focus-visible) > .tabbed-labels > label[data-current] { outline:2px solid currentColor; outline-offset:-2px }
+#results .rule-scope, #results h5 + p { margin:.25rem 0 .7rem; color:var(--md-default-fg-color--light); font-size:.72rem }
 #results table { display:block; max-width:100%; overflow:auto }
 @media (max-width:799px) {
   #reader #show-rules { display:block; width:100%; margin:.5rem 0 }

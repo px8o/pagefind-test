@@ -89,7 +89,7 @@ function dates(d: EffectiveDates) {
   ].join("\n");
 }
 
-function schedule(info: FrrDocumentInfo, entry: Entry, v: Variant, write: WriteText) {
+function schedule(info: FrrDocumentInfo, entry: Entry, types: string[], write: WriteText) {
   const parts: string[] = [], warnings: string[] = [];
   const add = (label: string, effective?: EffectiveEntry) => {
     if (!effective) return;
@@ -103,7 +103,7 @@ function schedule(info: FrrDocumentInfo, entry: Entry, v: Variant, write: WriteT
   };
   if (entry.effective_date) add("Rule dates", { date: entry.effective_date });
   if (info.effective) add("Ruleset dates", info.effective);
-  else for (const type of unique(v.scopes.map((s) => s.type))) {
+  else for (const type of types) {
     if (type === "20x" || type === "rev5") add(typeName(type) + " ruleset dates", info[type]?.effective);
   }
   return paragraphs([...warnings, details("Effective dates", paragraphs(parts))]);
@@ -153,7 +153,7 @@ function supporting(entry: Entry, write: WriteText, index: Index, self: string) 
   return details(contents.replace(/^./, c => c.toUpperCase()), paragraphs(sections), "example");
 }
 
-function definitions(ids: string[], document: Model["document"], write: WriteText, index: Index) {
+function definitions(ids: string[], document: Model["document"], write: WriteText, index: Index, title = "Defined terms") {
   const bodies = ids.map((id) => {
     const bucket = index[id]?.path.split("/")[3];
     const d = (bucket === "all" || bucket === "20x" || bucket === "rev5")
@@ -169,7 +169,7 @@ function definitions(ids: string[], document: Model["document"], write: WriteTex
       d.reference && link(d.reference, d.reference_url ?? d.referenceurl),
     ]);
   });
-  return details(`Defined terms (${bodies.length})`, bodies.join("\n\n---\n\n"), "question");
+  return details(`${title} (${bodies.length})`, bodies.join("\n\n---\n\n"), "question");
 }
 
 // Keep path, party and framework paired. Combining labels independently would
@@ -198,44 +198,102 @@ function applicability(scopes: Scope[]) {
   };
 }
 
-/** Native Markdown on the permanent page is also the source of the combined reader. */
-export function ruleBody(rule: Rule, document: Model["document"]): string {
+// Class tabs can share a statement even when the supporting list changes.
+// Compare complete Markdown fields, including labels, links and list order.
+function fields(rule: Rule, document: Model["document"]) {
   const index: Index = document.info.enriched.index;
   const info = document.FRR[rule.set]!.info;
   const write = writer(index, rule.id);
-  return rule.variants.map((v) => {
+  const versions = rule.variants;
+  function common(select: (v: Variant) => string[]) {
+    const values = versions.map(select);
+    return unique(values[0]!).filter(id => values.every(set => set.includes(id)));
+  }
+  const types = (v: Variant) => v.scopes.map(s => s.type);
+  const sharedTypes = common(types);
+  const sharedTerms = common(v => v.entry.enriched?.terms ?? []);
+  const sharedLinks = common(v => v.entry.enriched?.related ?? []);
+  const related = (ids: string[], title = "Related rules and indicators") => details(title,
+    ids.map(id => `- ${write(id)} · ${plain(index[id]?.name ?? id)}`).join("\n"), "abstract");
+
+  return versions.map((v) => {
     const e: Entry = v.entry;
-    const { heading, routes } = applicability(v.scopes);
-    const related = (e.enriched?.related ?? []).map((id) =>
-      `- ${write(id)} · ${plain(index[id]?.name ?? id)}`);
     const changes = e.updated.map((item) =>
       `- **${plain(item.version)}** · ${write(item.comment)}${item.issue ? " · " + link("Source issue", item.issue) : ""}`);
     const controls = Object.entries(e.rev5_controls_list ?? {}).map(([family, ids]) =>
       `- **${plain(family)}** · ${ids.map(plain).join(", ")}`);
     const designation = e.designation && index["FRD-" + e.designation]?.name;
     const actions = e.administrative_actions ?? e.corrective_actions;
-    return paragraphs([
-      `<div markdown="1" data-variant="${Bun.escapeHTML(v.id)}" id="${Bun.escapeHTML(v.id)}" data-force="${Bun.escapeHTML(e.force)}">`,
-      "## " + heading,
-      routes,
-      write(e.statement) + "\n{: .statement }",
-      list(e.following_information, write, true),
-      list(e.following_information_bullets, write),
-      timeframes(e),
-      e.danger && `!!! danger "Warning"\n\n    ${write(e.danger)}`,
-      actions?.length ? "**Administrative actions**\n\n" + list(actions, write) : "",
-      controls.length ? details("Rev5 controls by family", controls.join("\n"), "abstract") : "",
-      e.designation && `**Designation** · ${designation ? plain(designation) + " · " : ""}${e.designation}`,
-      details("Notes", list(e.notes, write), "note"),
-      e.notification?.length
+    const terms = (e.enriched?.terms ?? []).filter(id => !sharedTerms.includes(id));
+    const links = (e.enriched?.related ?? []).filter(id => !sharedLinks.includes(id));
+    const otherTypes = unique(types(v)).filter(t => !sharedTypes.includes(t));
+    const additionalDates = !info.effective && otherTypes.length
+      ? schedule(info, { ...e, effective_date: undefined }, otherTypes, write) : "";
+    return {
+      statement: write(e.statement) + "\n{: .statement }",
+      numbered: list(e.following_information, write, true),
+      bullets: list(e.following_information_bullets, write),
+      timing: timeframes(e),
+      danger: e.danger && `!!! danger "Warning"\n\n    ${write(e.danger)}`,
+      actions: actions?.length ? "**Administrative actions**\n\n" + list(actions, write) : "",
+      controls: controls.length ? details("Rev5 controls by family", controls.join("\n"), "abstract") : "",
+      designation: e.designation && `**Designation** · ${designation ? plain(designation) + " · " : ""}${e.designation}`,
+      notes: details("Notes", list(e.notes, write), "note"),
+      notifications: e.notification?.length
         ? details("Notifications", paragraphs(e.notification.map((n) => notification(n, write))), "warning")
         : "",
-      supporting(e, write, index, rule.id),
-      details("Related rules and indicators", related.join("\n"), "abstract"),
-      definitions(e.enriched?.terms ?? [], document, write, index),
-      schedule(info, e, v, write),
-      details("Change history", changes.join("\n"), "quote"),
-      "</div>",
+      supporting: supporting(e, write, index, rule.id),
+      otherLinks: related(links, "Additional related rules and indicators"),
+      links: related(sharedLinks),
+      otherTerms: definitions(terms, document, write, index, "Additional defined terms"),
+      terms: definitions(sharedTerms, document, write, index),
+      otherDates: additionalDates,
+      dates: schedule(info, e, sharedTypes, write),
+      history: details("Change history", changes.join("\n"), "quote"),
+    };
+  });
+}
+
+function tabLabel(v: Variant, peers: Variant[]) {
+  const grades = unique(v.scopes.map(s => s.grade)).sort();
+  // If a future draft gives two frameworks different wording at the same
+  // grade, class alone could not identify that choice.
+  if (!grades[0] || peers.some(p => p !== v && p.scopes.some(s => grades.includes(s.grade))))
+    return applicability(v.scopes).heading;
+  return (grades.length > 1 ? "Classes " : "Class ") + grades.join(", ");
+}
+
+/** Native Markdown on the permanent page is also the source of the combined reader. */
+export function ruleBody(rule: Rule, document: Model["document"]): string {
+  const rows = fields(rule, document);
+  const first = rows[0]!;
+  if (rows.length === 1) {
+    const v = rule.variants[0]!;
+    const { heading, routes } = applicability(v.scopes);
+    return paragraphs([
+      `<div markdown="1" data-rule-body="${rule.id}" data-variant="${v.id}" id="${v.id}" data-force="${v.entry.force}">`,
+      "## " + heading, routes, ...Object.values(first), "</div>",
     ]);
-  }).join("\n\n");
+  }
+
+  const keys = Object.keys(first) as (keyof typeof first)[];
+  const changed = keys.filter(k => rows.some(row => row[k] !== first[k]));
+  if (!changed.length) throw Error("No presentation difference for " + rule.id);
+  const shared = keys.filter(k => !changed.includes(k));
+  const before = shared.filter(k => keys.indexOf(k) < keys.indexOf(changed[0]!));
+  const after = shared.filter(k => !before.includes(k));
+  const tabs = rows.map((row, i) => {
+    const label = tabLabel(rule.variants[i]!, rule.variants);
+    const differences = paragraphs(changed.map(k => row[k])) || "No additional requirements for this class.";
+    return `=== "${label}"\n\n` + differences.split("\n").map(line => line ? "    " + line : "").join("\n");
+  });
+  const { routes, heading } = applicability(rule.variants.flatMap(v => v.scopes));
+  return paragraphs([
+    `<div markdown="1" data-rule-body="${rule.id}">`,
+    (routes.includes("\n") ? routes : routes + " · " + heading) + "\n{: .rule-scope }",
+    ...before.map(k => first[k]),
+    ...tabs,
+    ...after.map(k => first[k]),
+    "</div>",
+  ]);
 }

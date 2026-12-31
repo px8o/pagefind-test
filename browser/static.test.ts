@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import packageJson from "../package.json";
-import { loadModel } from "../scripts/model";
+import { loadModel, type Rule } from "../scripts/model";
 import { aliases } from "../scripts/records";
 
 const base = "https://px8.org/pagefind-test/";
@@ -43,6 +43,75 @@ function normalize(text: string) {
     .replaceAll("’", "'").replace(/\s+/g, " ").trim();
 }
 
+// Preserve the boundary between paragraphs even if they include links or emphasis.
+function texts(html: string, selector: string) {
+  const values: string[] = [];
+  new HTMLRewriter().on(selector, {
+    element() { values.push(""); },
+    text(chunk) { values[values.length - 1] += chunk.text; },
+  }).transform(html);
+  return values.map(normalize);
+}
+
+function checkBody(rule: Rule, body: string) {
+  const ids = rule.variants.map((v) => v.id);
+  const tabbed = ids.length > 1;
+  const wrappers: string[] = [], anchors: string[] = [], labels: string[] = [];
+  const panels: string[] = [], forces: string[] = [];
+  let tabSets = 0;
+  new HTMLRewriter()
+    .on("div[data-rule-body]", { element(el) { wrappers.push(el.getAttribute("data-rule-body")!); } })
+    .on(".tabbed-set", { element() { tabSets++; } })
+    .on('.tabbed-set input[type="radio"]', { element(el) { anchors.push(el.getAttribute("id")!); } })
+    .on(".tabbed-set label[for]", { element(el) { labels.push(el.getAttribute("for")!); } })
+    .on(tabbed ? ".tabbed-set .tabbed-block" : "div[data-variant]", { element(el) {
+      panels.push(el.getAttribute("data-variant")!);
+      forces.push(el.getAttribute("data-force")!);
+      if (!tabbed) anchors.push(el.getAttribute("id")!);
+    } })
+    .transform(body);
+  expect(wrappers, rule.id).toEqual([rule.id]);
+  expect(tabSets, rule.id).toBe(tabbed ? 1 : 0);
+  expect(anchors, rule.id).toEqual(ids);
+  expect(labels, rule.id).toEqual(tabbed ? ids : []);
+  expect(panels, rule.id).toEqual(ids);
+  expect(forces, rule.id).toEqual(rule.variants.map((v) => v.entry.force));
+  if (tabbed) {
+    const names = texts(body, ".tabbed-set label[for]").filter(Boolean);
+    expect(new Set(names).size, rule.id).toBe(ids.length);
+    expect(texts(body, ".tabbed-block").filter(Boolean), rule.id).toHaveLength(ids.length);
+  }
+
+  const statements = rule.variants.map((v) => normalize(v.entry.statement));
+  const shared = new Set(statements).size === 1;
+  expect(texts(body, ".statement"), rule.id).toEqual(shared ? [statements[0]] : statements);
+  if (shared) {
+    expect(texts(body, ".tabbed-set .statement"), rule.id).toEqual([]);
+  } else {
+    for (const [i, id] of ids.entries()) {
+      const selector = '.tabbed-block[data-variant="' + id + '"] .statement';
+      expect(texts(body, selector), id).toEqual([statements[i]]);
+    }
+  }
+
+  const summaries = texts(body, "details summary");
+  const inTabs = texts(body, ".tabbed-set details summary");
+  const sharedSections = ["Change history"];
+  const notes = rule.variants.map((v) => JSON.stringify(v.entry.notes ?? []));
+  if (new Set(notes).size === 1) {
+    if (notes[0] !== "[]") sharedSections.push("Notes");
+  } else {
+    for (const [i, id] of ids.entries()) {
+      const selector = '.tabbed-block[data-variant="' + id + '"] details summary';
+      expect(texts(body, selector).includes("Notes"), id).toBe(notes[i] !== "[]");
+    }
+  }
+  for (const title of sharedSections) {
+    expect(summaries.filter((s) => s === title), rule.id + " " + title).toHaveLength(1);
+    expect(inTabs, rule.id).not.toContain(title);
+  }
+}
+
 test("the project homepage links to the explorer and the full ruleset directory", async () => {
   const homepage = inspect(await page(""), base);
   expect(homepage.links.has(base + "explorer/")).toBe(true);
@@ -55,8 +124,7 @@ for (const set of sets) {
     const listing = inspect(await page(directory), base + directory);
     const chunk: Record<string, string> = await Bun.file("html/reader/" + set + ".json").json();
     const members = rules.filter((r) => r.set === set);
-    const variants = members.flatMap((r) => r.variants.map((v) => v.id));
-    expect(Object.keys(chunk).sort()).toEqual(variants.sort());
+    expect(Object.keys(chunk).sort()).toEqual(members.map((r) => r.id).sort());
     for (const rule of members) {
       const url = permalink(rule.id);
       expect(listing.links.has(url), url).toBe(true);
@@ -69,18 +137,9 @@ for (const set of sets) {
       expect(rendered.heading).toContain(rule.id);
       expect(normalize(rendered.heading), url).toContain(normalize(rule.name));
       expect(rendered.variants).toEqual(rule.variants.map((v) => v.id));
-      for (const variant of rule.variants) {
-        const fragment = chunk[variant.id]!;
-        expect(source.includes(fragment), variant.id).toBe(true);
-        let statement = "";
-        const anchors: string[] = [];
-        new HTMLRewriter()
-          .on("[data-variant]", { element(el) { anchors.push(el.getAttribute("id")!); } })
-          .on(".statement", { text(chunk) { statement += chunk.text; } })
-          .transform(fragment);
-        expect(anchors).toEqual([variant.id]);
-        expect(normalize(statement), variant.id).toBe(normalize(variant.entry.statement));
-      }
+      const body = chunk[rule.id]!;
+      expect(source.includes(body), rule.id).toBe(true);
+      checkBody(rule, body);
     }
   });
 }

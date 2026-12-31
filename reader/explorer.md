@@ -1,6 +1,6 @@
 Unofficial v34 draft · [Browse individual pages](../index.md) · [How this works](../documentation/index.md#evaluation)
 
-<link rel="stylesheet" href="../reader/reader.css">
+<link rel="stylesheet" href="../reader/reader.css?layout=tabs">
 <div id="reader" hidden>
   <div class="query">
     <label for="rule-search">Search within rules</label>
@@ -33,4 +33,4 @@ Unofficial v34 draft · [Browse individual pages](../index.md) · [How this work
 <div id="directory">
 <!-- DIRECTORY -->
 </div>
-<script defer src="../reader/reader.js"></script>
+<script defer src="../reader/reader.js?layout=tabs"></script>

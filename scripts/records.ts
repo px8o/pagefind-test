@@ -79,30 +79,55 @@ export async function indexRules(model: Model) {
   }
 }
 
-// Package the actual Zensical-rendered sections by ruleset. A reader can
-// combine pages without downloading their navigation or each search fragment.
+// Each Zensical page starts its radio numbers at 1. Give the native controls
+// stable version anchors and rule-specific group names before combining pages.
+function bindTabs(html: string, rule: Rule) {
+  if (rule.variants.length === 1) return html;
+  let radios = 0, labels = 0, panels = 0;
+  const root = "[data-rule-body] .tabbed-set";
+  const annotated = new HTMLRewriter()
+    .on(root + ' input[type="radio"]', { element(el) {
+      el.setAttribute("name", "__tabbed_" + rule.id);
+      el.setAttribute("id", rule.variants[radios++]!.id);
+    } })
+    .on(root + " .tabbed-labels label", { element(el) {
+      el.setAttribute("for", rule.variants[labels++]!.id);
+    } })
+    .on(root + " .tabbed-block", { element(el) {
+      const variant = rule.variants[panels++]!;
+      el.setAttribute("data-variant", variant.id);
+      el.setAttribute("data-force", variant.entry.force);
+    } })
+    .transform(html);
+  if ([radios, labels, panels].some(n => n !== rule.variants.length))
+    throw Error(`${rule.id}: incomplete Zensical tabs (${radios}/${labels}/${panels})`);
+  return annotated;
+}
+
+// Package each complete body once. Pagefind still indexes its individual
+// versions, and a profile can remove irrelevant panels without losing shared text.
 export async function packageSections(rules: Rule[]) {
   const chunks = new Map<string, Record<string, string>>();
   for (const rule of rules) {
-    const html = await Bun.file(`html/rules/${rule.id}/index.html`).text();
+    const path = `html/rules/${rule.id}/index.html`;
+    const source = await Bun.file(path).text();
+    const html = bindTabs(source, rule);
+    if (source !== html) await Bun.write(path, html);
     const chunk = chunks.get(rule.set) ?? {};
-    let depth = 0, start = 0, variant = "";
+    let depth = 0, start = 0;
     for (const token of html.matchAll(/<\/?div\b[^>]*>/gi)) {
       const tag = token[0];
       if (!depth) {
-        const id = tag.match(/\bdata-variant="([^"]+)"/)?.[1];
-        if (!id) continue;
-        variant = id;
+        if (!tag.includes(`data-rule-body="${rule.id}"`)) continue;
         start = token.index!;
       }
       depth += tag.startsWith("</") ? -1 : 1;
       if (!depth) {
-        chunk[variant] = html.slice(start, token.index! + tag.length);
+        chunk[rule.id] = html.slice(start, token.index! + tag.length);
+        break;
       }
     }
-    for (const v of rule.variants) {
-      if (!chunk[v.id]) throw Error(`Missing rendered variation ${v.id} in ${rule.id}`);
-    }
+    if (!chunk[rule.id]) throw Error(`Missing Zensical body for ${rule.id}`);
     chunks.set(rule.set, chunk);
   }
   for (const [set, chunk] of chunks)

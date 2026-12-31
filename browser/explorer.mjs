@@ -71,6 +71,104 @@ async function checkWidth(page) {
   assert(overflow <= 1, page.url() + " overflows horizontally by " + overflow + "px");
 }
 
+async function checkTabLinks(scope) {
+  const problems = await scope.evaluate((root) => {
+    const issues = [], ids = new Map(), groups = new Set();
+    for (const el of document.querySelectorAll("[id]")) ids.set(el.id, (ids.get(el.id) ?? 0) + 1);
+    for (const el of root.querySelectorAll("[id]")) {
+      if (ids.get(el.id) !== 1) issues.push("Duplicate ID " + el.id);
+    }
+    for (const set of root.querySelectorAll(".tabbed-set")) {
+      const labels = [...set.querySelectorAll(".tabbed-labels label")];
+      const panels = [...set.querySelectorAll(".tabbed-content > .tabbed-block")];
+      const radios = [...set.querySelectorAll('input[type="radio"]')];
+      const group = radios[0]?.name;
+      if (!group || groups.has(group)) issues.push("Missing or reused radio group " + group);
+      groups.add(group);
+      if (panels.length < 2 || labels.length !== panels.length || radios.length !== panels.length)
+        issues.push("Incorrect tab count in " + group);
+      radios.forEach((input, i) => {
+        if (input.name !== group || labels[i]?.control !== input || input.id !== panels[i]?.dataset.variant)
+          issues.push("Incorrect tab association for " + input.id);
+      });
+    }
+    return issues;
+  });
+  assert.deepEqual(problems, [], "Tab controls belong to one rule and one version");
+}
+
+async function ruleTabs(scope, id) {
+  const base = rules.get(id);
+  const versions = [{ ...base, ...base.varies_by_class.a }, base];
+  const tabs = scope.locator(".tabbed-set");
+  const labels = tabs.locator(".tabbed-labels label");
+  const panels = tabs.locator(".tabbed-content > .tabbed-block[data-variant]");
+  assert.equal(await tabs.count(), 1, id + " has one class selector");
+  assert.equal(await panels.count(), 2, id + " has two class versions");
+  const history = scope.locator("details > summary").filter({ hasText: "Change history" });
+  assert.equal(await history.count(), 1, id + " shares its history");
+  assert(await history.evaluate((el) => !el.closest(".tabbed-set")));
+  if (id === currentId) {
+    const statement = scope.locator(".statement");
+    assert.equal(await statement.count(), 1, id + " shares its statement");
+    assert.equal(normalize(await statement.textContent()), normalize(base.statement));
+    assert(await statement.evaluate((el) => {
+      const set = el.closest("article").querySelector(".tabbed-set");
+      return !el.closest(".tabbed-set") && !!(el.compareDocumentPosition(set) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }), id + " states the common requirement before the class lists");
+  }
+  for (const [i, expected] of versions.entries()) {
+    const panel = panels.nth(i);
+    assert.equal(await panel.getAttribute("data-force"), expected.force, id + " obligation");
+    if (id === target) {
+      assert.equal(normalize(await panel.locator(".statement").textContent()), normalize(expected.statement));
+      for (const note of expected.notes)
+        assert(normalize(await panel.textContent()).includes(normalize(note)), id + " class notes");
+    } else {
+      const items = await panel.locator("ol").first().locator(":scope > li").allTextContents();
+      assert.deepEqual(items.map(normalize), expected.following_information.map(normalize), id + " class list");
+    }
+  }
+  const active = async (i) => {
+    await panels.nth(i).waitFor({ state: "visible" });
+    await panels.nth(1 - i).waitFor({ state: "hidden" });
+    assert(await tabs.locator('input[type="radio"]').nth(i).isChecked(), id + " selected class");
+  };
+  const select = async (i) => {
+    const label = labels.nth(i);
+    await label.evaluate((el) => el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }));
+    if (scope.page().viewportSize().width === 375) await label.tap();
+    else await label.click();
+    await active(i);
+  };
+  await active(0);
+  return { active, select };
+}
+
+async function combinedTabs(page) {
+  await checkTabLinks(page.locator("#results"));
+  const trust = await ruleTabs(page.locator(article + "#" + target), target);
+  const market = await ruleTabs(page.locator(article + "#" + currentId), currentId);
+  await trust.select(1);
+  await market.active(0);
+  await market.select(1);
+  await trust.active(1);
+  await checkWidth(page);
+  await trust.select(0);
+  await market.active(1);
+  await market.select(0);
+}
+
+async function standaloneTabs(page, id) {
+  await page.goto(new URL("rules/" + id + "/", site).href);
+  const rule = page.locator("main article").first();
+  await checkTabLinks(rule);
+  const tabs = await ruleTabs(rule, id);
+  await tabs.select(1);
+  await checkWidth(page);
+  await tabs.select(0);
+}
+
 async function checkProfiles(page) {
   // Compare the actual reader with the working fork's exports, independent of the Pagefind index.
   for (const { name, query, rows } of profiles) {
@@ -80,21 +178,21 @@ async function checkProfiles(page) {
       await page.locator(article).evaluateAll((els) =>
         els.map((el) => [
           el.id,
-          [...el.querySelectorAll("[data-variant]")].map((v) => ({
-            force: v.dataset.force,
-            visible: v.getClientRects().length > 0,
-            text: v.textContent,
-          })),
+          {
+            forces: [...el.querySelectorAll("[data-variant]")].map((v) => v.dataset.force),
+            tabs: el.querySelectorAll(".tabbed-set").length,
+            statements: [...el.querySelectorAll(".statement")]
+              .filter((s) => s.getClientRects().length).map((s) => s.textContent),
+          },
         ]),
       ),
     );
     for (const [id, rule] of rows) {
       const label = name + " " + id;
-      const variants = rendered.get(id);
-      assert.equal(variants.length, 1, label + " has one applicable variant");
-      assert(variants[0].visible, label + " is readable");
-      assert.equal(variants[0].force, rule.force, label + " force");
-      assert(normalize(variants[0].text).includes(normalize(rule.statement)), label + " statement");
+      const { forces: obligations, tabs, statements } = rendered.get(id);
+      assert.deepEqual(obligations, [rule.force], label + " has one applicable obligation");
+      assert.equal(tabs, 0, label + " needs no tabs for one version");
+      assert.deepEqual(statements.map(normalize), [normalize(rule.statement)], label + " visible statement");
     }
     // Include empty intersections, which are easy to get wrong with flat, per-page facets.
     for (const force of forces) {
@@ -131,6 +229,7 @@ async function interactions(page) {
   assert.deepEqual(await matches(page), ids(all));
   assert(requests.some((p) => p.endsWith("/pagefind-entry.json")), "Pagefind loaded its index");
   await checkWidth(page);
+  await combinedTabs(page);
 
   const profile = profiles.find((p) => p.name === "20x-A");
   await (await reveal(page, "#provider-profile")).selectOption(profile.name);
@@ -183,6 +282,13 @@ async function interactions(page) {
       .some(v => ["MUST","MAY"].includes(v.force)));
   assert.deepEqual(await matches(page), expectedSets);
   assert.equal(await page.locator("#results > h2").count(), 2);
+  await visit(page, { force: "MUST" });
+  const filtered = page.locator(article + "#" + target);
+  assert.equal(await filtered.locator(".tabbed-set").count(), 0);
+  assert.equal(await filtered.locator("[data-variant]").count(), 1);
+  assert.equal(normalize(await filtered.locator(".statement:visible").textContent()), normalize(rules.get(target).statement));
+  assert.equal(await page.locator(article + "#" + currentId + " .tabbed-block").count(), 2,
+    "MUST leaves both Marketplace versions available");
   const agencyRule = { q: "FRC-APS-ATO", type: "rev5" };
   await visit(page, { ...agencyRule, path: "Agency" });
   assert.deepEqual(await matches(page), [agencyRule.q]);
@@ -202,6 +308,8 @@ async function interactions(page) {
   await page.goto(new URL("rules/" + oldId + "/", site).href);
   await page.waitForURL((url) => url.pathname === site.pathname + "rules/" + currentId + "/");
   assert((await page.title()).includes(currentId));
+  await standaloneTabs(page, target);
+  await standaloneTabs(page, currentId);
 }
 
 async function fallback(javaScriptEnabled) {
@@ -220,6 +328,8 @@ async function fallback(javaScriptEnabled) {
     const body = normalize(await page.locator("main").textContent());
     assert(body.includes(normalize(rules.get(target).statement)));
     assert(body.includes(normalize(rules.get(target).varies_by_class.a.statement)));
+    await standaloneTabs(page, target);
+    await standaloneTabs(page, currentId);
   }
   const failure = javaScriptEnabled && page.waitForEvent("requestfailed", (request) =>
     request.url().includes("/pagefind-entry.json"),
@@ -234,6 +344,7 @@ async function mobile() {
   const page = await openPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   page.on("pageerror", (error) => errors.push(error.message));
   await visit(page);
+  await combinedTabs(page);
   const toggle = page.locator("#filters > summary");
   const isOpen = () => page.locator("#filters").evaluate((el) => el.open);
   if (!(await isOpen())) await toggle.press("Enter");
@@ -249,8 +360,8 @@ async function mobile() {
   assert(!(await isOpen()));
   await checkWidth(page);
 
-  await page.goto(new URL("rules/" + currentId + "/", site).href);
-  await checkWidth(page);
+  await standaloneTabs(page, target);
+  await standaloneTabs(page, currentId);
   await page.goto(new URL("documentation/", site).href);
   for (const anchor of ["evaluation", "screens", "maintenance"]) {
     await page.locator("main #" + anchor).waitFor();
@@ -276,7 +387,7 @@ try {
   await fallback(false);
   await fallback(true);
   assert.deepEqual(errors, []);
-  console.log("Verified static pages, aliases, profiles, search, history, mobile, docs and fallbacks");
+  console.log("Verified static pages, class tabs, aliases, profiles, search, history, mobile, docs and fallbacks");
 } finally {
   await browser.close();
 }
